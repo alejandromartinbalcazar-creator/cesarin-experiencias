@@ -1,0 +1,16 @@
+CESARÍN EXPERIENCIAS — Despliegue de interfaz Firebase Hosting
+
+Proyecto: cesarin-experiencias. No modifica cesarin-pedidos.
+
+1. Abre Cloud Shell en Google Cloud (https://shell.cloud.google.com/).
+2. Sube el ZIP Cesarín_Firebase.zip desde menú de Cloud Shell (Subir archivo).
+3. En la terminal:
+   unzip Cesarin_Firebase.zip -d cesarin-experiencias
+   cd cesarin-experiencias
+   npx -y firebase-tools@latest deploy --only hosting --project cesarin-experiencias
+
+Si el sitio de Hosting no existe, inicializa Hosting en la consola del proyecto.
+La dirección final es https://cesarin-experiencias.web.app.
+
+La interfaz utiliza el servidor de premios existente. No debes habilitar Cloud Functions ni modificar la base de datos de Pedidos. El panel de caja seguirá en https://cesarin-experiencias.vividguild9.chatgpt.site/canjes.
+Antes de imprimir, abre la página y realiza una prueba de giro y canje.
