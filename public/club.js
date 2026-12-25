@@ -58,7 +58,7 @@ function listenDashboard(uid){
   if(membership.invitedBy){
     $("guestStatus").textContent="Esperando validación de tu primera compra.";$("guestQR").hidden=false;
     guestUnsubscribe=onSnapshot(ref("clubVisits",uid),snapshot=>{
-      const validated=snapshot.exists();coffeeEligible=validated&&snapshot.data().coffeeEligible===true;renderCoffee();
+      const validated=snapshot.exists();coffeeEligible=!validated||snapshot.data().coffeeEligible===true;renderCoffee();
       $("guestStatus").textContent=validated?"¡Tu visita ya fue validada!":"Muestra el QR al personal después de pagar tu primera compra.";
       $("guestQR").hidden=validated;
       if(validated&&(currentScreen==="invitationReady"||(currentScreen==="qrScreen"&&qrMode==="visit"))){display("invitationDone");message("");}
@@ -70,6 +70,7 @@ function renderCoffee(){
   $("coffeeStatus").hidden=!coffeeEligible||coffeeClaimed===null;
   $("coffeeStatus").textContent=coffeeClaimed?"☕ Tu café de bienvenida ya fue canjeado.":"☕ ¡Tu café de bienvenida está disponible!";
   $("coffeeQR").hidden=!coffeeEligible||coffeeClaimed!==false;
+  $("readyCoffeeQR").hidden=!coffeeEligible||coffeeClaimed!==false;
   $("coffeeDone").hidden=!coffeeEligible||coffeeClaimed!==false;
 }
 function renderStats(){const n=stats.count;$("validatedCount").textContent=String(n);$("progressLabel").textContent=Math.min(n,5)+" de 5 amigos";$("progressBar").style.width=Math.min(n*20,100)+"%";for(const threshold of [1,5]){const button=$("claim"+threshold),redeemed=stats["redeemed"+threshold];button.disabled=redeemed||n<threshold;button.textContent=redeemed?"Canjeado":n>=threshold?"Canjear":"Por conseguir";}}
@@ -112,7 +113,7 @@ async function showQR(mode,reward=0){
   if(!current)return;message("");qrMode=mode;qrReturn=currentScreen;
   const url=base()+"?staff="+mode+"&uid="+encodeURIComponent(current.uid)+(reward?"&reward="+reward:"");
   $("qrTitle").textContent=mode==="visit"?"Tu invitación":mode==="coffee"?"Tu café gratis":"Tu recompensa";
-  $("qrDescription").textContent=mode==="visit"?"Después de pagar tu compra, muestra este QR al personal. Al validarlo, ayudarás a "+(invitationName(membership?.invitationCode)||"quien te invitó")+" a acercarse a su próximo premio. Tras validarlo, tendrás un café gratis.":mode==="coffee"?"Muestra este QR al personal para recibir tu café de bienvenida.":"Muestra este QR al personal para retirar "+(reward===1?"tu tamal gratis.":"tu Combo Cesarín.");
+  $("qrDescription").textContent=mode==="visit"?"Después de pagar tu compra, muestra este QR al personal. Al validarlo, ayudarás a "+(invitationName(membership?.invitationCode)||"quien te invitó")+" a acercarse a su próximo premio.":mode==="coffee"?"Al hacer tu primer pedido, muestra este QR al personal para recibir tu café gratis.":"Muestra este QR al personal para retirar "+(reward===1?"tu tamal gratis.":"tu Combo Cesarín.");
   $("qrBack").textContent=qrReturn==="invitationReady"?"Volver a mi invitación":qrReturn==="invitationDone"?"Volver a mi visita":"Volver a Mi Club";
   $("qrCodeText").textContent="Solo puede validarlo el personal autorizado.";$("qrCanvas").getContext("2d").clearRect(0,0,224,224);display("qrScreen");
   try{const canvas=$("qrCanvas"),ctx=canvas.getContext("2d"),qr=window.qrcode(0,"M");qr.addData(url);qr.make();const size=qr.getModuleCount(),cell=Math.floor(224/(size+8)),offset=Math.floor((224-size*cell)/2);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,224,224);ctx.fillStyle="#2e1407";for(let row=0;row<size;row++)for(let col=0;col<size;col++)if(qr.isDark(row,col))ctx.fillRect(offset+col*cell,offset+row*cell,cell,cell)}
@@ -141,10 +142,10 @@ async function loadStaff(user,generation){
   }else if(staffMode==="coffee"){
     const [visit,claim]=await Promise.all([getDoc(ref("clubVisits",targetUid)),getDoc(ref("clubCoffeeClaims",targetUid))]);
     if(generation!==authGeneration)return;
-    if(!visit.exists()||visit.data().coffeeEligible!==true){message("Este café no está disponible para esta cuenta.","error");return}
+    if(!memberSnapshot.data().invitedBy||(visit.exists()&&visit.data().coffeeEligible!==true)){message("Este café no está disponible para esta cuenta.","error");return}
     if(claim.exists()){message("Este café ya fue canjeado.","success");return}
     $("staffTitle").textContent="Entregar café de bienvenida";
-    $("staffDescription").textContent="Confirma después de entregar el café al cliente.";
+    $("staffDescription").textContent="Comprueba que el cliente haya realizado su primer pedido. Confirma después de entregar el café.";
     $("confirmStaff").textContent="Confirmar entrega del café";
   }else{
     const stat=await getDoc(ref("clubStats",targetUid));
@@ -172,12 +173,12 @@ async function confirmStaff(){
         tx.set(vref,{guestUid:uid,inviterUid:inviter,staffUid,coffeeEligible:true,createdAt:serverTimestamp()});
         tx.update(sref,{count:stat.data().count+1,lastGuestUid:uid});
       });
-      message("¡Compra validada! Se sumó un amigo al Club y el invitado puede canjear un café gratis.","success");
+      message("¡Compra validada! Se sumó un amigo al Club.","success");
     }else if(staffMode==="coffee"){
       await runTransaction(db,async tx=>{
-        const vref=ref("clubVisits",uid),cref=ref("clubCoffeeClaims",uid);
-        const [visit,claim]=await Promise.all([tx.get(vref),tx.get(cref)]);
-        if(uid===staffUid||!visit.exists()||visit.data().coffeeEligible!==true||claim.exists())throw Error("Este café no está disponible o ya fue canjeado.");
+        const vref=ref("clubVisits",uid),cref=ref("clubCoffeeClaims",uid),mref=ref("clubMembers",uid);
+        const [visit,claim,member]=await Promise.all([tx.get(vref),tx.get(cref),tx.get(mref)]);
+        if(uid===staffUid||!member.exists()||!member.data().invitedBy||(visit.exists()&&visit.data().coffeeEligible!==true)||claim.exists())throw Error("Este café no está disponible o ya fue canjeado.");
         tx.set(cref,{uid,staffUid,createdAt:serverTimestamp()});
       });
       message("¡Café entregado y canje registrado!","success");
@@ -207,7 +208,7 @@ $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText(invite
 $("shareInvite").onclick=()=>{const text="¡Ven a conocer Cesarín en Mala! Prueba sus tamales y chicharrones. Te invito aquí: "+inviteUrl();window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener,noreferrer")};
 $("claim1").onclick=()=>showQR("claim",1);$("claim5").onclick=()=>showQR("claim",5);$("guestQR").onclick=()=>showQR("visit");
 $("readyQR").onclick=()=>showQR("visit");
-$("coffeeQR").onclick=$("coffeeDoneQR").onclick=()=>showQR("coffee");
+$("coffeeQR").onclick=$("coffeeDoneQR").onclick=$("readyCoffeeQR").onclick=()=>showQR("coffee");
 $("readyClub").onclick=$("doneClub").onclick=()=>{display("dashboard");message("")};
 $("qrBack").onclick=()=>{display(qrReturn);message("")};
 $("editProfile").onclick=()=>{editing=true;$("name").value=profile.name;$("phone").value=profile.phone;$("marketing").checked=profile.marketing;$("profileForm").querySelector("button").textContent="Guardar mis datos";display("profile")};

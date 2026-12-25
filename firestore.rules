@@ -143,7 +143,9 @@ service cloud.firestore {
         return only(d,['uid','staffUid','createdAt']) && validUid(uid) &&
           d.uid == uid && validUid(d.staffUid) && d.staffUid == request.auth.uid &&
           uid != request.auth.uid && d.createdAt == request.time &&
-          get(/databases/$(database)/documents/clubVisits/$(uid)).data.coffeeEligible == true;
+          get(/databases/$(database)/documents/clubMembers/$(uid)).data.invitedBy is string &&
+          (!exists(/databases/$(database)/documents/clubVisits/$(uid)) ||
+           get(/databases/$(database)/documents/clubVisits/$(uid)).data.coffeeEligible == true);
       }
       allow create: if staff() && validCoffeeClaim(request.resource.data);
     }
