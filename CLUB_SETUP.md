@@ -33,7 +33,7 @@
 La prueba usa datos ficticios y el puerto por defecto 8080 (o `FIRESTORE_EMULATOR_HOST`).
 
 ## Café de bienvenida
-- El invitado registrado puede canjear el café al realizar su primer pedido, antes del pago; el personal confirma su entrega. La visita se valida después del pago por separado. Las visitas validadas previamente no reciben automáticamente este premio.
-- El invitado muestra el QR del café; el personal autorizado confirma su entrega después de darlo. El registro de canje es único y no puede modificarse desde el cliente.
-- Pruebas: comprobar disponibilidad antes de la visita, canjear una vez, validar visita después del pago, denegar intentos por cuentas sin invitación, por personal no autorizado, por el propio invitado y canjes duplicados.
-- Los premios anteriores del invitante siguen siendo los mismos; la nueva escala de premios aún no está implementada.
+- El cliente invitado pide su café gratis al hacer su primer pedido; el personal lo entrega sin escanear ni registrar el canje.
+- Después de pagar, el invitado muestra su único QR de visita. La persona autorizada lo escanea para validar la visita y sumar el referido.
+- La web no comprueba ni limita la entrega del café antes del pago. El personal debe aplicar las condiciones y decidir cómo manejar posibles repeticiones.
+- Los premios del invitante mantienen la escala anterior; la nueva escala aún no está implementada.
