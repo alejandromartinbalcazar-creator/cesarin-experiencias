@@ -42,19 +42,20 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
     <a class="home-action wheel-action" href="#ruleta">Ir a la ruleta <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></a>
   </section></li>
   <li class="journey-step"><span class="journey-number" aria-label="Paso 3">3</span><section id="club" class="experience-card club-card" aria-labelledby="clubTitle">
-    <div class="card-top"><div class="card-icon club-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></div><div class="card-copy"><h2 id="clubTitle">Invita a tus amigos</h2><p>Gana recompensas cuando tus amigos nos visiten y realicen una compra.</p><span class="club-status">Club Cesarín · Próximamente</span></div></div>
+    <div class="card-top"><div class="card-icon club-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></div><div class="card-copy"><h2 id="clubTitle">Invita a tus amigos</h2><p>Gana recompensas cuando tus amigos nos visiten y realicen una compra.</p></div></div>
+    <a class="home-action wheel-action" href="/club.html">Conocer el Club</a>
   </section></li>
   </ol>
 </section>
 <section id="ruleta" class="screen wheel-screen" hidden>
   <a class="back-home" href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg> Volver al inicio</a>
   <section id="wheelSection" class="wheel-section"><div class="step"><span class="number">2</span><h2 id="wheelTitle">La ruleta de Cesarín</h2></div><div class="wheel-wrap" aria-label="Ruleta de dulces, café para llevar, tamal, descuento y sigue intentando"><div class="pointer"></div><div id="wheel" class="wheel"></div><div id="hub" class="hub" aria-hidden="true">C</div></div><button class="spin" id="spin" disabled>Cargando ruleta…</button><p class="optional">Dejar una reseña es opcional.</p><div id="result" class="result hidden" role="status" aria-live="polite"></div><p class="demo">1 giro por navegador al día · Máximo 200 giros diarios.</p><div id="wallet"></div><p class="demo">Café, dulces y tamal: canje el mismo día. Cupón 25%: una compra posterior, sin vencimiento.</p></section>
-  <section class="experience-card club-card after-wheel"><div class="card-top"><div class="card-icon club-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></div><div class="card-copy"><h2>Lo bueno se comparte</h2><p>Club Cesarín: invita a tus amigos y gana por sus visitas y compras.</p><a class="club-link" href="#club">Conocer el Club →</a></div></div></section>
+  <section class="experience-card club-card after-wheel"><div class="card-top"><div class="card-icon club-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></div><div class="card-copy"><h2>Lo bueno se comparte</h2><p>Club Cesarín: invita a tus amigos y gana por sus visitas y compras.</p><a class="club-link" href="/club.html">Conocer el Club →</a></div></div></section>
 </section>
 <nav class="bottom-nav" aria-label="Navegación principal">
   <a href="#inicio" data-tab="inicio" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg><span>Inicio</span></a>
   <a href="#ruleta" data-tab="ruleta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C7 8 5 7 5 4.5c0-3 5-3 7 3.5 2-6.5 7-6.5 7-3.5C19 7 17 8 12 8z"/></svg><span>Ruleta</span></a>
-  <a href="#club" data-tab="club"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg><span>Club Cesarín</span></a>
+  <a href="/club.html" data-tab="club"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg><span>Club Cesarín</span></a>
 </nav>
 </main><script src="config.js"></script><script>
 const c=window.CESARIN, by=id=>document.getElementById(id), wheel=by("wheel"), spin=by("spin"), result=by("result"), wheelSection=by("wheelSection");

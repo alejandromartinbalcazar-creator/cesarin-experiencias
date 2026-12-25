@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2e1407">
+<title>Club Cesarín</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="club.css">
+</head>
+<body>
+<main class="club-app">
+<header class="club-header"><a class="back" href="/#inicio" aria-label="Volver al inicio">‹</a><div class="brand">Club Cesarín<small>Tamales y chicharrones</small></div><button id="exitBtn" class="header-button" hidden>Cerrar sesión</button></header>
+<div id="club-status" class="status" role="status" hidden></div>
+<div id="loading" class="screen"><div class="loading-icon"></div><h1>Un momento…</h1><p>Estamos preparando tu experiencia.</p></div>
+<section id="welcome" class="screen" hidden>
+  <div class="intro"><h1>Lo bueno se comparte</h1><p>Invita a tus amigos a conocer Cesarín y gana recompensas cuando nos visiten y compren.</p></div>
+  <div class="reward-preview">
+    <div class="reward-line"><span class="food">🫔</span><div><h2>1 amigo</h2><p>Un tamal gratis</p></div></div>
+    <div class="reward-line"><span class="food">☕</span><div><h2>5 amigos</h2><p>Un Combo Cesarín</p></div></div>
+  </div>
+  <button id="googleLogin" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Continuar con Google</button>
+  <p class="center small">Tu cuenta protege tus invitaciones y premios.</p>
+</section>
+<section id="profile" class="screen" hidden>
+  <div class="intro"><h1>¡Bienvenido al Club!</h1><p>Completa tus datos para generar tu invitación personal.</p></div>
+  <form id="profileForm" class="form">
+    <label>Tu nombre<input id="name" name="name" maxlength="60" autocomplete="given-name" required placeholder="Nombre"></label>
+    <label>Celular<div class="phone-field"><span>+51</span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{9}" maxlength="9" required placeholder="987 654 321"></div></label>
+    <label class="check"><input id="marketing" type="checkbox"><span>Quiero recibir promociones de Cesarín por WhatsApp (opcional).</span></label>
+    <p class="small">Usaremos tu nombre y celular para administrar tu cuenta, invitaciones y premios. Las promociones son opcionales. Puedes modificar tus datos o solicitar su eliminación al personal de Cesarín.</p>
+    <button type="submit" class="button primary">Crear mi cuenta</button>
+  </form>
+</section>
+<section id="dashboard" class="screen" hidden>
+  <div class="intro"><h1 id="welcomeName">¡Hola!</h1><p>Invita, comparte y disfruta tus recompensas.</p></div>
+  <div class="metric"><span id="validatedCount" class="metric-value">0</span><div><h2>Amigos que nos visitaron</h2><p>Compras verificadas por Cesarín</p></div></div>
+  <div class="panel">
+    <h2>Mis recompensas</h2>
+    <div class="reward-line"><span class="food">🫔</span><div><h3>Tamal gratis</h3><p>1 amigo</p></div><button id="claim1" class="reward-button" disabled>Por conseguir</button></div>
+    <div class="reward-line"><span class="food">☕</span><div><h3>Combo Cesarín</h3><p id="progressLabel">0 de 5 amigos</p><div class="progress"><div id="progressBar"></div></div></div><button id="claim5" class="reward-button" disabled>Por conseguir</button></div>
+  </div>
+  <div class="panel share-panel">
+    <h2>Invita a un amigo</h2><p>Comparte tu enlace personal. Tu amigo cuenta después de comprar en el local.</p>
+    <div class="code-box"><strong id="inviteCode">—</strong><button id="copyInvite" class="text-button">Copiar enlace</button></div>
+    <button id="shareInvite" class="button whatsapp">Compartir por WhatsApp</button>
+  </div>
+  <div id="guestCard" class="panel" hidden>
+    <h2>Mi invitación recibida</h2><p id="guestStatus"></p><button id="guestQR" class="button secondary">Mostrar QR de mi visita</button>
+  </div>
+  <button id="editProfile" class="text-button center">Administrar mis datos</button>
+</section>
+<section id="guest" class="screen" hidden>
+  <div class="intro"><h1>¡Te invitaron a Cesarín!</h1><p>Visítanos, disfruta tu desayuno y muestra tu QR al personal cuando realices tu primera compra.</p></div>
+  <div class="panel"><p>Inicia sesión para recibir tu invitación personal.</p><button id="guestGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Continuar con Google</button></div>
+</section>
+<section id="qrScreen" class="screen" hidden>
+  <div class="intro"><h1 id="qrTitle">Tu QR</h1><p id="qrDescription">Muéstralo al personal de Cesarín.</p></div>
+  <div class="qr-panel"><canvas id="qrCanvas" width="224" height="224" aria-label="Código QR"></canvas><p id="qrCodeText" class="small"></p></div>
+  <button id="qrBack" class="button secondary">Volver a Mi Club</button>
+</section>
+<section id="staffScreen" class="screen" hidden>
+  <div class="intro"><h1>Validar en caja</h1><p>Acceso exclusivo para personal autorizado.</p></div>
+  <div id="staffLoginPanel" class="panel" hidden><button id="staffGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Ingresar como personal</button></div>
+  <div id="staffContent" class="panel" hidden><h2 id="staffTitle">Confirmar compra</h2><p id="staffDescription"></p>
+    <label id="orderLabel">ID de pedido o comprobante<input id="orderId" maxlength="50" placeholder="Ej. 20261225-0042"></label>
+    <button id="confirmStaff" class="button primary">Confirmar</button>
+  </div>
+</section>
+<nav class="club-nav" aria-label="Navegación principal"><a href="/#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg>Inicio</a><a href="/#ruleta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C7 8 5 7 5 4.5c0-3 5-3 7 3.5 2-6.5 7-6.5 7-3.5C19 7 17 8 12 8z"/></svg>Ruleta</a><a class="active" href="/club.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg>Mi Club</a></nav>
+</main>
+<script src="qrcode.min.js"></script><script type="module" src="club.js"></script>
+</body></html>

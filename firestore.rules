@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Club data model: all documents use exact schemas; PII stays in clubProfiles only.
+    // clubProfiles/{uid}: name (2..60), phone (PE mobile), marketing (bool), inviteCode (8 chars), createdAt.
+    // clubMembers/{uid}: uid, inviteCode, invitedBy (uid or null), invitationCode (code or null), createdAt. Immutable.
+    // clubCodes/{code}: uid, createdAt. Immutable, get-only for authenticated users.
+    // clubStats/{uid}: count (int), lastGuestUid (uid or null), redeemed1/5 (bool), createdAt.
+    // clubVisits/{guestUid}: guestUid, inviterUid, orderId, staffUid, createdAt. One per guest.
+    // clubOrders/{orderId}: guestUid, staffUid, createdAt. One per real purchase reference.
+    // clubClaims/{uid_reward}: uid, reward (1 or 5), staffUid, createdAt. One per milestone.
+    // clubStaff/{verifiedGoogleEmail}: active (bool). IAM/console provisioning only.
+
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function googleVerified() {
+      return signedIn() && request.auth.token.email_verified == true &&
+        request.auth.token.email is string && request.auth.token.email.size() <= 254 &&
+        request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function staff() {
+      return googleVerified() &&
+        exists(/databases/$(database)/documents/clubStaff/$(request.auth.token.email)) &&
+        get(/databases/$(database)/documents/clubStaff/$(request.auth.token.email)).data.active == true;
+    }
+    function only(data, keys) { return data.keys().hasAll(keys) && data.keys().hasOnly(keys); }
+    function validUid(v) { return v is string && v.matches('^[A-Za-z0-9_-]{1,128}$'); }
+    function validCode(v) { return v is string && v.matches('^[A-Z2-9]{8}$'); }
+    function validOrder(v) { return v is string && v.matches('^[A-Z0-9][A-Z0-9._-]{2,49}$'); }
+    function validProfile(d) {
+      return only(d,['name','phone','marketing','inviteCode','createdAt']) &&
+        d.name is string && d.name.size() >= 2 && d.name.size() <= 60 &&
+        d.phone is string && d.phone.matches('^9[0-9]{8}$') &&
+        d.marketing is bool && validCode(d.inviteCode) && d.createdAt is timestamp;
+    }
+    function validMember(d,uid) {
+      return only(d,['uid','inviteCode','invitedBy','invitationCode','createdAt']) &&
+        validUid(d.uid) && d.uid == uid && validCode(d.inviteCode) &&
+        d.createdAt is timestamp &&
+        ((d.invitedBy == null && d.invitationCode == null) ||
+         (validUid(d.invitedBy) && d.invitedBy != uid && validCode(d.invitationCode) &&
+          get(/databases/$(database)/documents/clubCodes/$(d.invitationCode)).data.uid == d.invitedBy));
+    }
+    function validCodeDoc(d) {
+      return only(d,['uid','createdAt']) && validUid(d.uid) && d.createdAt is timestamp;
+    }
+    function validStats(d) {
+      return only(d,['count','lastGuestUid','redeemed1','redeemed5','createdAt']) &&
+        d.count is int && d.count >= 0 && d.count <= 1000000 &&
+        ((d.count == 0 && d.lastGuestUid == null) || (d.count > 0 && validUid(d.lastGuestUid))) &&
+        d.redeemed1 is bool && d.redeemed5 is bool &&
+        (!d.redeemed1 || d.count >= 1) && (!d.redeemed5 || d.count >= 5) &&
+        d.createdAt is timestamp;
+    }
+    function validVisit(d,uid) {
+      return only(d,['guestUid','inviterUid','orderId','staffUid','createdAt']) &&
+        validUid(d.guestUid) && d.guestUid == uid && validUid(d.inviterUid) &&
+        d.inviterUid != uid && validOrder(d.orderId) && validUid(d.staffUid) &&
+        d.createdAt is timestamp;
+    }
+    function validOrderDoc(d) {
+      return only(d,['guestUid','staffUid','createdAt']) &&
+        validUid(d.guestUid) && validUid(d.staffUid) && d.createdAt is timestamp;
+    }
+    function validClaim(d) {
+      return only(d,['uid','reward','staffUid','createdAt']) && validUid(d.uid) &&
+        d.reward is int && d.reward in [1,5] && validUid(d.staffUid) && d.createdAt is timestamp;
+    }
+
+    match /clubStaff/{email} {
+      allow get: if googleVerified() && request.auth.token.email == email;
+    }
+    match /clubProfiles/{uid} {
+      allow get: if owner(uid);
+      allow create: if googleVerified() && owner(uid) && validProfile(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/clubMembers/$(uid)).data.inviteCode == request.resource.data.inviteCode &&
+        getAfter(/databases/$(database)/documents/clubCodes/$(request.resource.data.inviteCode)).data.uid == uid;
+      allow update: if googleVerified() && owner(uid) && validProfile(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','marketing']);
+    }
+    match /clubMembers/{uid} {
+      allow get: if owner(uid) || staff();
+      allow create: if googleVerified() && owner(uid) && validMember(request.resource.data,uid) &&
+        request.resource.data.createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/clubProfiles/$(uid)).data.inviteCode == request.resource.data.inviteCode &&
+        getAfter(/databases/$(database)/documents/clubCodes/$(request.resource.data.inviteCode)).data.uid == uid &&
+        getAfter(/databases/$(database)/documents/clubStats/$(uid)).data.count == 0;
+    }
+    match /clubCodes/{code} {
+      allow get: if signedIn();
+      allow create: if googleVerified() && validCode(code) && validCodeDoc(request.resource.data) &&
+        owner(request.resource.data.uid) && request.resource.data.createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/clubProfiles/$(request.auth.uid)).data.inviteCode == code &&
+        getAfter(/databases/$(database)/documents/clubMembers/$(request.auth.uid)).data.inviteCode == code;
+    }
+    match /clubStats/{uid} {
+      allow get: if owner(uid) || staff();
+      allow create: if googleVerified() && owner(uid) && validStats(request.resource.data) &&
+        request.resource.data.createdAt == request.time && request.resource.data.count == 0 &&
+        request.resource.data.lastGuestUid == null &&
+        request.resource.data.redeemed1 == false && request.resource.data.redeemed5 == false &&
+        getAfter(/databases/$(database)/documents/clubMembers/$(uid)).data.uid == uid;
+      // Every count increment must be coupled to a new, unique visit in the same transaction.
+      function countIncrement(d) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count','lastGuestUid']) &&
+          d.count == resource.data.count + 1 && validUid(d.lastGuestUid) &&
+          d.lastGuestUid != uid && d.lastGuestUid != request.auth.uid &&
+          !exists(/databases/$(database)/documents/clubVisits/$(d.lastGuestUid)) &&
+          getAfter(/databases/$(database)/documents/clubVisits/$(d.lastGuestUid)).data.inviterUid == uid &&
+          getAfter(/databases/$(database)/documents/clubVisits/$(d.lastGuestUid)).data.staffUid == request.auth.uid;
+      }
+      function claimOne(d) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemed1']) &&
+          !resource.data.redeemed1 && d.redeemed1 && resource.data.count >= 1 &&
+          !exists(/databases/$(database)/documents/clubClaims/$(uid + '_1')) &&
+          getAfter(/databases/$(database)/documents/clubClaims/$(uid + '_1')).data.staffUid == request.auth.uid;
+      }
+      function claimFive(d) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemed5']) &&
+          !resource.data.redeemed5 && d.redeemed5 && resource.data.count >= 5 &&
+          !exists(/databases/$(database)/documents/clubClaims/$(uid + '_5')) &&
+          getAfter(/databases/$(database)/documents/clubClaims/$(uid + '_5')).data.staffUid == request.auth.uid;
+      }
+      allow update: if staff() && request.auth.uid != uid && validStats(request.resource.data) &&
+        (countIncrement(request.resource.data) || claimOne(request.resource.data) || claimFive(request.resource.data));
+    }
+    match /clubVisits/{guestUid} {
+      allow get: if owner(guestUid) || staff();
+      function validNewVisit(d) {
+        let prior = get(/databases/$(database)/documents/clubStats/$(d.inviterUid)).data;
+        let after = getAfter(/databases/$(database)/documents/clubStats/$(d.inviterUid)).data;
+        let order = getAfter(/databases/$(database)/documents/clubOrders/$(d.orderId)).data;
+        return validVisit(d,guestUid) && d.staffUid == request.auth.uid &&
+          d.createdAt == request.time && d.guestUid != request.auth.uid && d.inviterUid != request.auth.uid &&
+          get(/databases/$(database)/documents/clubMembers/$(guestUid)).data.invitedBy == d.inviterUid &&
+          !exists(/databases/$(database)/documents/clubOrders/$(d.orderId)) &&
+          order.guestUid == guestUid && order.staffUid == request.auth.uid &&
+          after.count == prior.count + 1 && after.lastGuestUid == guestUid;
+      }
+      allow create: if staff() && validNewVisit(request.resource.data);
+    }
+    match /clubOrders/{orderId} {
+      allow get: if staff();
+      allow create: if staff() && validOrder(orderId) && validOrderDoc(request.resource.data) &&
+        request.resource.data.staffUid == request.auth.uid && request.resource.data.createdAt == request.time &&
+        !exists(/databases/$(database)/documents/clubVisits/$(request.resource.data.guestUid)) &&
+        getAfter(/databases/$(database)/documents/clubVisits/$(request.resource.data.guestUid)).data.orderId == orderId &&
+        getAfter(/databases/$(database)/documents/clubVisits/$(request.resource.data.guestUid)).data.staffUid == request.auth.uid;
+    }
+    match /clubClaims/{claimId} {
+      allow get: if staff();
+      function validNewClaim(d) {
+        let prior = get(/databases/$(database)/documents/clubStats/$(d.uid)).data;
+        let after = getAfter(/databases/$(database)/documents/clubStats/$(d.uid)).data;
+        return validClaim(d) && d.uid != request.auth.uid && d.staffUid == request.auth.uid &&
+          d.createdAt == request.time && prior.count >= d.reward &&
+          ((d.reward == 1 && claimId == d.uid + '_1' && !prior.redeemed1 && after.redeemed1) ||
+           (d.reward == 5 && claimId == d.uid + '_5' && !prior.redeemed5 && after.redeemed5));
+      }
+      allow create: if staff() && validNewClaim(request.resource.data);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
