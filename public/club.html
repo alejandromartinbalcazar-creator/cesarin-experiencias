@@ -15,7 +15,7 @@
     <div class="reward-line"><span class="food">🫔</span><div><h2>1 amigo</h2><p>Un tamal gratis</p></div></div>
     <div class="reward-line"><span class="food">☕</span><div><h2>5 amigos</h2><p>Un Combo Cesarín</p></div></div>
   </div>
-  <button id="googleLogin" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Continuar con Google</button>
+  <button id="googleLogin" class="button google-button"><span class="google-g" aria-hidden="true"></span> Continuar con Google</button>
   <p class="center small">Tu cuenta protege tus invitaciones y premios.</p>
 </section>
 <section id="profile" class="screen" hidden>
@@ -47,27 +47,27 @@
   <button id="editProfile" class="text-button center">Administrar mis datos</button>
 </section>
 <section id="guest" class="screen" hidden>
-  <div class="intro"><h1>¡Te invitaron a Cesarín!</h1><p>Conoce nuestro local y ayuda a quien te invitó a conseguir una recompensa.</p></div>
+  <div class="intro"><h1>¡Te invitaron a Cesarín!</h1><p id="guestIntro">Conoce nuestro local y ayuda a quien te invitó a conseguir una recompensa.</p></div>
   <ol class="invite-journey">
     <li><span class="journey-number">1</span><div><h2>Registra tu invitación</h2><p>Ingresa con Google y completa tus datos.</p></div></li>
     <li><span class="journey-number">2</span><div><h2>Visita Cesarín</h2><p>Disfruta tu primera compra en el local.</p></div></li>
     <li><span class="journey-number">3</span><div><h2>Presenta tu QR después de pagar</h2><p>El personal validará tu invitación en segundos.</p></div></li>
   </ol>
-  <button id="guestGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Continuar con Google</button>
+  <button id="guestGoogle" class="button google-button"><span class="google-g" aria-hidden="true"></span> Continuar con Google</button>
 </section>
 <section id="invitationReady" class="screen" hidden>
-  <div class="invite-hero"><span class="invite-check" aria-hidden="true">✓</span><h1>¡Tu invitación está lista!</h1><p>Visita Cesarín y ayuda a quien te invitó a conseguir una recompensa.</p></div>
+  <div class="invite-hero"><span class="invite-check" aria-hidden="true">✓</span><h1>¡Tu invitación está lista!</h1><p id="readyIntro">Visita Cesarín y ayuda a quien te invitó a conseguir una recompensa.</p></div>
   <ol class="invite-journey">
     <li class="done"><span class="journey-number" aria-label="Completado">✓</span><div><h2>Registra tu invitación</h2><p class="done-label">Completado</p></div></li>
     <li class="next"><span class="journey-number">2</span><div><h2>Visita Cesarín</h2><p>Realiza tu primera compra en el local.</p></div></li>
-    <li><span class="journey-number">3</span><div><h2>Presenta tu QR al pagar</h2><p>El personal autorizado validará tu invitación.</p></div></li>
+    <li><span class="journey-number">3</span><div><h2>Muestra tu QR después de pagar</h2><p>El personal escaneará tu QR para validar tu visita.</p></div></li>
   </ol>
   <button id="readyQR" class="button primary">Mostrar mi QR</button>
   <a class="button secondary" href="https://www.google.com/maps/dir/?api=1&amp;destination=-12.6536612%2C-76.6359909" target="_blank" rel="noopener noreferrer">Cómo llegar a Cesarín</a>
   <button id="readyClub" class="text-button center">Ir a Mi Club</button>
 </section>
 <section id="invitationDone" class="screen" hidden>
-  <div class="invite-hero"><span class="invite-check" aria-hidden="true">✓</span><h1>¡Visita confirmada!</h1><p>Gracias por venir a Cesarín. Tu visita ya cuenta para quien te invitó.</p></div>
+  <div class="invite-hero"><span class="invite-check" aria-hidden="true">✓</span><h1>¡Visita confirmada!</h1><p id="doneIntro">Gracias por venir a Cesarín. Tu visita ya cuenta para quien te invitó.</p></div>
   <div class="panel"><h2>Ahora también puedes invitar a tus amigos</h2><p>Comparte tu enlace y gana tus propias recompensas con sus compras.</p></div>
   <button id="doneClub" class="button primary">Ir a Mi Club</button>
 </section>
@@ -78,7 +78,7 @@
 </section>
 <section id="staffScreen" class="screen" hidden>
   <div class="intro"><h1>Validar en caja</h1><p>Acceso exclusivo para personal autorizado.</p></div>
-  <div id="staffLoginPanel" class="panel" hidden><p id="staffLoginText">Ingresa con una cuenta autorizada.</p><button id="staffGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Ingresar como personal</button></div>
+  <div id="staffLoginPanel" class="panel" hidden><p id="staffLoginText">Ingresa con una cuenta autorizada.</p><button id="staffGoogle" class="button google-button"><span class="google-g" aria-hidden="true"></span> Ingresar como personal</button></div>
   <div id="staffContent" class="panel" hidden><h2 id="staffTitle">Confirmar compra</h2><p id="staffDescription"></p>
     <button id="confirmStaff" class="button primary">Confirmar</button>
   </div>
