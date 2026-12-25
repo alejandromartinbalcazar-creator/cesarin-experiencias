@@ -22,7 +22,7 @@
   <div class="intro"><h1>¡Bienvenido al Club!</h1><p>Completa tus datos para generar tu invitación personal.</p></div>
   <form id="profileForm" class="form">
     <label>Tu nombre<input id="name" name="name" maxlength="60" autocomplete="given-name" required placeholder="Nombre"></label>
-    <label>Celular<div class="phone-field"><span>+51</span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{9}" maxlength="9" required placeholder="987 654 321"></div></label>
+    <label>Celular<div class="phone-field"><span>+51</span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{9}" maxlength="9" required placeholder="Ej: 982422019"></div></label>
     <label class="check"><input id="marketing" type="checkbox"><span>Quiero recibir promociones de Cesarín por WhatsApp (opcional).</span></label>
     <p class="small">Usaremos tu nombre y celular para administrar tu cuenta, invitaciones y premios. Las promociones son opcionales. Puedes modificar tus datos o solicitar su eliminación al personal de Cesarín.</p>
     <button type="submit" class="button primary">Crear mi cuenta</button>
@@ -30,6 +30,9 @@
 </section>
 <section id="dashboard" class="screen" hidden>
   <div class="intro"><h1 id="welcomeName">¡Hola!</h1><p>Invita, comparte y disfruta tus recompensas.</p></div>
+  <div id="guestCard" class="panel" hidden>
+    <h2>Mi invitación recibida</h2><p id="guestStatus"></p><button id="guestQR" class="button secondary">Mostrar QR de mi visita</button>
+  </div>
   <div class="metric"><span id="validatedCount" class="metric-value">0</span><div><h2>Amigos que nos visitaron</h2><p>Compras verificadas por Cesarín</p></div></div>
   <div class="panel">
     <h2>Mis recompensas</h2>
@@ -41,14 +44,32 @@
     <div class="code-box"><strong id="inviteCode">—</strong><button id="copyInvite" class="text-button">Copiar enlace</button></div>
     <button id="shareInvite" class="button whatsapp">Compartir por WhatsApp</button>
   </div>
-  <div id="guestCard" class="panel" hidden>
-    <h2>Mi invitación recibida</h2><p id="guestStatus"></p><button id="guestQR" class="button secondary">Mostrar QR de mi visita</button>
-  </div>
   <button id="editProfile" class="text-button center">Administrar mis datos</button>
 </section>
 <section id="guest" class="screen" hidden>
-  <div class="intro"><h1>¡Te invitaron a Cesarín!</h1><p>Visítanos, disfruta tu desayuno y muestra tu QR al personal cuando realices tu primera compra.</p></div>
-  <div class="panel"><p>Inicia sesión para recibir tu invitación personal.</p><button id="guestGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Continuar con Google</button></div>
+  <div class="intro"><h1>¡Te invitaron a Cesarín!</h1><p>Conoce nuestro local y ayuda a quien te invitó a conseguir una recompensa.</p></div>
+  <ol class="invite-journey">
+    <li><span class="journey-number">1</span><div><h2>Registra tu invitación</h2><p>Ingresa con Google y completa tus datos.</p></div></li>
+    <li><span class="journey-number">2</span><div><h2>Visita Cesarín</h2><p>Disfruta tu primera compra en el local.</p></div></li>
+    <li><span class="journey-number">3</span><div><h2>Presenta tu QR después de pagar</h2><p>El personal validará tu invitación en segundos.</p></div></li>
+  </ol>
+  <button id="guestGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Continuar con Google</button>
+</section>
+<section id="invitationReady" class="screen" hidden>
+  <div class="invite-hero"><span class="invite-check" aria-hidden="true">✓</span><h1>¡Tu invitación está lista!</h1><p>Visita Cesarín y ayuda a quien te invitó a conseguir una recompensa.</p></div>
+  <ol class="invite-journey">
+    <li class="done"><span class="journey-number" aria-label="Completado">✓</span><div><h2>Registra tu invitación</h2><p class="done-label">Completado</p></div></li>
+    <li class="next"><span class="journey-number">2</span><div><h2>Visita Cesarín</h2><p>Realiza tu primera compra en el local.</p></div></li>
+    <li><span class="journey-number">3</span><div><h2>Presenta tu QR al pagar</h2><p>El personal autorizado validará tu invitación.</p></div></li>
+  </ol>
+  <button id="readyQR" class="button primary">Mostrar mi QR</button>
+  <a class="button secondary" href="https://www.google.com/maps/dir/?api=1&amp;destination=-12.6536612%2C-76.6359909" target="_blank" rel="noopener noreferrer">Cómo llegar a Cesarín</a>
+  <button id="readyClub" class="text-button center">Ir a Mi Club</button>
+</section>
+<section id="invitationDone" class="screen" hidden>
+  <div class="invite-hero"><span class="invite-check" aria-hidden="true">✓</span><h1>¡Visita confirmada!</h1><p>Gracias por venir a Cesarín. Tu visita ya cuenta para quien te invitó.</p></div>
+  <div class="panel"><h2>Ahora también puedes invitar a tus amigos</h2><p>Comparte tu enlace y gana tus propias recompensas con sus compras.</p></div>
+  <button id="doneClub" class="button primary">Ir a Mi Club</button>
 </section>
 <section id="qrScreen" class="screen" hidden>
   <div class="intro"><h1 id="qrTitle">Tu QR</h1><p id="qrDescription">Muéstralo al personal de Cesarín.</p></div>
@@ -57,9 +78,8 @@
 </section>
 <section id="staffScreen" class="screen" hidden>
   <div class="intro"><h1>Validar en caja</h1><p>Acceso exclusivo para personal autorizado.</p></div>
-  <div id="staffLoginPanel" class="panel" hidden><button id="staffGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Ingresar como personal</button></div>
+  <div id="staffLoginPanel" class="panel" hidden><p id="staffLoginText">Ingresa con una cuenta autorizada.</p><button id="staffGoogle" class="button google-button"><span class="google-g" aria-hidden="true">G</span> Ingresar como personal</button></div>
   <div id="staffContent" class="panel" hidden><h2 id="staffTitle">Confirmar compra</h2><p id="staffDescription"></p>
-    <label id="orderLabel">ID de pedido o comprobante<input id="orderId" maxlength="50" placeholder="Ej. 20261225-0042"></label>
     <button id="confirmStaff" class="button primary">Confirmar</button>
   </div>
 </section>

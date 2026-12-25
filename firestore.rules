@@ -6,8 +6,8 @@ service cloud.firestore {
     // clubMembers/{uid}: uid, inviteCode, invitedBy (uid or null), invitationCode (code or null), createdAt. Immutable.
     // clubCodes/{code}: uid, createdAt. Immutable, get-only for authenticated users.
     // clubStats/{uid}: count (int), lastGuestUid (uid or null), redeemed1/5 (bool), createdAt.
-    // clubVisits/{guestUid}: guestUid, inviterUid, orderId, staffUid, createdAt. One per guest.
-    // clubOrders/{orderId}: guestUid, staffUid, createdAt. One per real purchase reference.
+    // clubVisits/{guestUid}: guestUid, inviterUid, staffUid, createdAt. One per guest.
+    // clubOrders/{orderId}: legacy purchase records, read-only.
     // clubClaims/{uid_reward}: uid, reward (1 or 5), staffUid, createdAt. One per milestone.
     // clubStaff/{verifiedGoogleEmail}: active (bool). IAM/console provisioning only.
 
@@ -26,7 +26,6 @@ service cloud.firestore {
     function only(data, keys) { return data.keys().hasAll(keys) && data.keys().hasOnly(keys); }
     function validUid(v) { return v is string && v.matches('^[A-Za-z0-9_-]{1,128}$'); }
     function validCode(v) { return v is string && v.matches('^[A-Z2-9]{8}$'); }
-    function validOrder(v) { return v is string && v.matches('^[A-Z0-9][A-Z0-9._-]{2,49}$'); }
     function validProfile(d) {
       return only(d,['name','phone','marketing','inviteCode','createdAt']) &&
         d.name is string && d.name.size() >= 2 && d.name.size() <= 60 &&
@@ -53,14 +52,10 @@ service cloud.firestore {
         d.createdAt is timestamp;
     }
     function validVisit(d,uid) {
-      return only(d,['guestUid','inviterUid','orderId','staffUid','createdAt']) &&
+      return only(d,['guestUid','inviterUid','staffUid','createdAt']) &&
         validUid(d.guestUid) && d.guestUid == uid && validUid(d.inviterUid) &&
-        d.inviterUid != uid && validOrder(d.orderId) && validUid(d.staffUid) &&
+        d.inviterUid != uid && validUid(d.staffUid) &&
         d.createdAt is timestamp;
-    }
-    function validOrderDoc(d) {
-      return only(d,['guestUid','staffUid','createdAt']) &&
-        validUid(d.guestUid) && validUid(d.staffUid) && d.createdAt is timestamp;
     }
     function validClaim(d) {
       return only(d,['uid','reward','staffUid','createdAt']) && validUid(d.uid) &&
@@ -130,23 +125,16 @@ service cloud.firestore {
       function validNewVisit(d) {
         let prior = get(/databases/$(database)/documents/clubStats/$(d.inviterUid)).data;
         let after = getAfter(/databases/$(database)/documents/clubStats/$(d.inviterUid)).data;
-        let order = getAfter(/databases/$(database)/documents/clubOrders/$(d.orderId)).data;
         return validVisit(d,guestUid) && d.staffUid == request.auth.uid &&
           d.createdAt == request.time && d.guestUid != request.auth.uid && d.inviterUid != request.auth.uid &&
           get(/databases/$(database)/documents/clubMembers/$(guestUid)).data.invitedBy == d.inviterUid &&
-          !exists(/databases/$(database)/documents/clubOrders/$(d.orderId)) &&
-          order.guestUid == guestUid && order.staffUid == request.auth.uid &&
           after.count == prior.count + 1 && after.lastGuestUid == guestUid;
       }
       allow create: if staff() && validNewVisit(request.resource.data);
     }
     match /clubOrders/{orderId} {
       allow get: if staff();
-      allow create: if staff() && validOrder(orderId) && validOrderDoc(request.resource.data) &&
-        request.resource.data.staffUid == request.auth.uid && request.resource.data.createdAt == request.time &&
-        !exists(/databases/$(database)/documents/clubVisits/$(request.resource.data.guestUid)) &&
-        getAfter(/databases/$(database)/documents/clubVisits/$(request.resource.data.guestUid)).data.orderId == orderId &&
-        getAfter(/databases/$(database)/documents/clubVisits/$(request.resource.data.guestUid)).data.staffUid == request.auth.uid;
+
     }
     match /clubClaims/{claimId} {
       allow get: if staff();

@@ -3,8 +3,8 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} f
 import {getFirestore,doc,getDoc,updateDoc,runTransaction,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
-const screens=["loading","welcome","profile","dashboard","guest","qrScreen","staffScreen"];
-let auth,db,current=null,profile=null,membership=null,stats=null,unsubscribe=null,guestUnsubscribe=null,editing=false,staffReady=false,authGeneration=0;
+const screens=["loading","welcome","profile","dashboard","guest","invitationReady","invitationDone","qrScreen","staffScreen"];
+let auth,db,current=null,profile=null,membership=null,stats=null,unsubscribe=null,guestUnsubscribe=null,editing=false,staffReady=false,authGeneration=0,currentScreen="loading",qrMode="",qrReturn="dashboard";
 const params=new URLSearchParams(location.search);
 const invite=(params.get("ref")||"").toUpperCase().trim();
 const staffMode=params.get("staff");
@@ -15,7 +15,7 @@ const isCode=v=>/^[A-Z2-9]{8}$/.test(v);
 const isStaffMode=staffMode==="visit"||staffMode==="claim";
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
-const display=(id)=>{for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});};
+const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});};
 function message(text,type=""){const el=$("club-status");el.textContent=text;el.hidden=!text;el.className="status"+(type?" "+type:"");}
 function describe(error){const code=error?.code||"";if(code.includes("popup-closed"))return "Cerraste la ventana de Google. Intenta otra vez.";if(code.includes("unauthorized-domain"))return "Este dominio todavía no está autorizado en Firebase Authentication.";if(code.includes("operation-not-allowed"))return "El acceso con Google aún no está habilitado.";if(code.includes("permission-denied"))return "No hay permiso para esta operación. Verifica el acceso autorizado y las reglas del Club.";if(code.includes("unavailable"))return "No pudimos conectar. Intenta nuevamente.";return error?.message||"Ocurrió un error. Intenta otra vez."}
 function stopListeners(){unsubscribe?.();guestUnsubscribe?.();unsubscribe=null;guestUnsubscribe=null}
@@ -30,7 +30,10 @@ async function loadProfile(user,generation){
     return;
   }
   if(!p.exists()||!m.exists())throw Error("Tu cuenta está incompleta. Contacta con el personal.");
-  profile=p.data();membership=m.data();editing=false;display("dashboard");
+  profile=p.data();membership=m.data();editing=false;
+  const visit=membership.invitedBy?await getDoc(ref("clubVisits",user.uid)):null;
+  if(generation!==authGeneration)return;
+  display(visit&&!visit.exists()?"invitationReady":"dashboard");
   if(isCode(invite)&&invite!==membership.invitationCode)message("Las invitaciones solo son válidas al crear una cuenta nueva.");
   listenDashboard(user.uid);
 }
@@ -42,7 +45,12 @@ function listenDashboard(uid){
   $("guestCard").hidden=!membership.invitedBy;
   if(membership.invitedBy){
     $("guestStatus").textContent="Esperando validación de tu primera compra.";$("guestQR").hidden=false;
-    guestUnsubscribe=onSnapshot(ref("clubVisits",uid),snapshot=>{$("guestStatus").textContent=snapshot.exists()?"¡Tu visita ya fue validada!":"Muestra el QR al personal después de pagar tu primera compra.";$("guestQR").hidden=snapshot.exists()},e=>message(describe(e),"error"));
+    guestUnsubscribe=onSnapshot(ref("clubVisits",uid),snapshot=>{
+      const validated=snapshot.exists();
+      $("guestStatus").textContent=validated?"¡Tu visita ya fue validada!":"Muestra el QR al personal después de pagar tu primera compra.";
+      $("guestQR").hidden=validated;
+      if(validated&&(currentScreen==="invitationReady"||(currentScreen==="qrScreen"&&qrMode==="visit"))){display("invitationDone");message("");}
+    },e=>message(describe(e),"error"));
   }
 }
 function renderStats(){const n=stats.count;$("validatedCount").textContent=String(n);$("progressLabel").textContent=Math.min(n,5)+" de 5 amigos";$("progressBar").style.width=Math.min(n*20,100)+"%";for(const threshold of [1,5]){const button=$("claim"+threshold),redeemed=stats["redeemed"+threshold];button.disabled=redeemed||n<threshold;button.textContent=redeemed?"Canjeado":n>=threshold?"Canjear":"Por conseguir";}}
@@ -82,37 +90,43 @@ async function saveProfile(event){
   }catch(e){message(describe(e),"error")}finally{button.disabled=false}
 }
 async function showQR(mode,reward=0){
-  if(!current)return;message("");
+  if(!current)return;message("");qrMode=mode;qrReturn=currentScreen;
   const url=base()+"?staff="+mode+"&uid="+encodeURIComponent(current.uid)+(reward?"&reward="+reward:"");
   $("qrTitle").textContent=mode==="visit"?"Tu invitación":"Tu recompensa";
   $("qrDescription").textContent=mode==="visit"?"Muestra este QR al personal después de realizar tu primera compra.":"Muestra este QR al personal para retirar "+(reward===1?"tu tamal gratis.":"tu Combo Cesarín.");
+  $("qrBack").textContent=qrReturn==="invitationReady"?"Volver a mi invitación":"Volver a Mi Club";
   $("qrCodeText").textContent="Solo puede validarlo el personal autorizado.";$("qrCanvas").getContext("2d").clearRect(0,0,224,224);display("qrScreen");
   try{const canvas=$("qrCanvas"),ctx=canvas.getContext("2d"),qr=window.qrcode(0,"M");qr.addData(url);qr.make();const size=qr.getModuleCount(),cell=Math.floor(224/(size+8)),offset=Math.floor((224-size*cell)/2);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,224,224);ctx.fillStyle="#2e1407";for(let row=0;row<size;row++)for(let col=0;col<size;col++)if(qr.isDark(row,col))ctx.fillRect(offset+col*cell,offset+row*cell,cell,cell)}
   catch(e){$("qrCodeText").textContent="No se pudo cargar el QR. Vuelve a intentarlo.";message("No se pudo generar el QR.","error")}
 }
 async function loadStaff(user,generation){
-  display("staffScreen");$("staffLoginPanel").hidden=true;$("staffContent").hidden=true;staffReady=false;
+  display("staffScreen");$("staffLoginPanel").hidden=true;$("staffContent").hidden=true;staffReady=false;$("confirmStaff").hidden=false;
   if(!user.emailVerified||!user.email){message("La cuenta de personal debe tener correo Google verificado.","error");return}
   const permission=await getDoc(ref("clubStaff",user.email));if(generation!==authGeneration)return;
   if(!permission.exists()||permission.data().active!==true){message("Esta cuenta no está autorizada para validar en caja.","error");return}
   if(!isUid(targetUid)||(staffMode==="claim"&&![1,5].includes(targetReward))){message("El QR no es válido.","error");return;}
   if(targetUid===user.uid){message("No puedes validar tus propias compras o recompensas.","error");return}
   const memberSnapshot=await getDoc(ref("clubMembers",targetUid));
+  if(generation!==authGeneration)return;
   if(!memberSnapshot.exists()){message("No se encontró una cuenta del Club para ese QR.","error");return;}
   if(staffMode==="visit"){
     const m=memberSnapshot.data();if(!m.invitedBy||m.invitedBy===user.uid){message("Esta invitación no puede ser validada por tu cuenta.","error");return}
     const v=await getDoc(ref("clubVisits",targetUid));
+    if(generation!==authGeneration)return;
     if(v.exists()){message("Esta invitación ya fue validada. No se puede repetir.","success");return}
-    $("staffTitle").textContent="Confirmar primera compra";
-    $("staffDescription").textContent="Comprueba que la persona sea nueva y que haya pagado. Ingresa el ID único del pedido o comprobante.";
-    $("orderLabel").hidden=false;$("confirmStaff").textContent="Confirmar compra";
+    $("staffTitle").textContent="Validando invitación…";
+    $("staffDescription").textContent="Estamos registrando la compra confirmada por el personal.";
+    $("confirmStaff").hidden=true;
+    staffReady=true;$("staffContent").hidden=false;
+    await confirmStaff();return;
   }else{
     const stat=await getDoc(ref("clubStats",targetUid));
+    if(generation!==authGeneration)return;
     if(!stat.exists()||stat.data().count<targetReward){message("El cliente todavía no alcanzó esta recompensa.","error");return}
     if(stat.data()["redeemed"+targetReward]){message("Esta recompensa ya fue canjeada.","success");return}
     $("staffTitle").textContent=targetReward===1?"Entregar tamal gratis":"Entregar Combo Cesarín";
     $("staffDescription").textContent="Confirma únicamente después de entregar el premio al cliente.";
-    $("orderLabel").hidden=true;$("confirmStaff").textContent="Confirmar canje";
+    $("confirmStaff").textContent="Confirmar canje";
   }
   staffReady=true;$("staffContent").hidden=false;
 }
@@ -121,17 +135,14 @@ async function confirmStaff(){
   try{
     const staffUid=current.uid,uid=targetUid;
     if(staffMode==="visit"){
-      const orderId=$("orderId").value.trim().toUpperCase();
-      if(!/^[A-Z0-9][A-Z0-9._-]{2,49}$/.test(orderId))throw Error("Ingresa un ID de pedido único de 3 a 50 caracteres, sin espacios.");
       await runTransaction(db,async tx=>{
         const member=await tx.get(ref("clubMembers",uid));
         if(!member.exists())throw Error("La cuenta no existe.");
         const inviter=member.data().invitedBy;if(!inviter||uid===staffUid||inviter===staffUid)throw Error("No puedes validar tu propia invitación o la de tus invitados.");
-        const vref=ref("clubVisits",uid),oref=ref("clubOrders",orderId),sref=ref("clubStats",inviter);
-        const [visit,order,stat]=await Promise.all([tx.get(vref),tx.get(oref),tx.get(sref)]);
-        if(visit.exists())throw Error("Esta invitación ya fue validada.");if(order.exists())throw Error("Este pedido ya fue usado para otra invitación.");if(!stat.exists())throw Error("El invitante no tiene una cuenta válida.");
-        tx.set(vref,{guestUid:uid,inviterUid:inviter,orderId,staffUid,createdAt:serverTimestamp()});
-        tx.set(oref,{guestUid:uid,staffUid,createdAt:serverTimestamp()});
+        const vref=ref("clubVisits",uid),sref=ref("clubStats",inviter);
+        const [visit,stat]=await Promise.all([tx.get(vref),tx.get(sref)]);
+        if(visit.exists())throw Error("Esta invitación ya fue validada.");if(!stat.exists())throw Error("El invitante no tiene una cuenta válida.");
+        tx.set(vref,{guestUid:uid,inviterUid:inviter,staffUid,createdAt:serverTimestamp()});
         tx.update(sref,{count:stat.data().count+1,lastGuestUid:uid});
       });
       message("¡Compra validada! Se sumó un amigo al Club.","success");
@@ -145,7 +156,14 @@ async function confirmStaff(){
       message("¡Recompensa canjeada! Ya no puede volver a utilizarse.","success");
     }
     staffReady=false;$("staffContent").hidden=true;
-  }catch(e){message(describe(e),"error")}finally{b.disabled=false}
+  }catch(e){
+    if(staffMode==="visit"){
+      $("staffTitle").textContent="No se pudo validar";
+      $("staffDescription").textContent="Verifica la conexión y vuelve a intentar.";
+      b.textContent="Reintentar validación";b.hidden=false;
+    }
+    message(describe(e),"error");
+  }finally{b.disabled=false}
 }
 $("googleLogin").onclick=login;$("guestGoogle").onclick=login;$("staffGoogle").onclick=login;
 $("exitBtn").onclick=async()=>{stopListeners();await signOut(auth)};
@@ -153,7 +171,9 @@ $("profileForm").onsubmit=saveProfile;
 $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());message("Enlace copiado.","success")}catch{message("Copia este enlace: "+inviteUrl())}};
 $("shareInvite").onclick=()=>{const text="¡Ven a conocer Cesarín en Mala! Prueba sus tamales y chicharrones. Te invito aquí: "+inviteUrl();window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener,noreferrer")};
 $("claim1").onclick=()=>showQR("claim",1);$("claim5").onclick=()=>showQR("claim",5);$("guestQR").onclick=()=>showQR("visit");
-$("qrBack").onclick=()=>{display("dashboard");message("")};
+$("readyQR").onclick=()=>showQR("visit");
+$("readyClub").onclick=$("doneClub").onclick=()=>{display("dashboard");message("")};
+$("qrBack").onclick=()=>{display(qrReturn);message("")};
 $("editProfile").onclick=()=>{editing=true;$("name").value=profile.name;$("phone").value=profile.phone;$("marketing").checked=profile.marketing;$("profileForm").querySelector("button").textContent="Guardar mis datos";display("profile")};
 $("confirmStaff").onclick=confirmStaff;
 try{
@@ -162,7 +182,7 @@ try{
   onAuthStateChanged(auth,async user=>{
     const generation=++authGeneration;stopListeners();current=user;profile=null;membership=null;stats=null;message("");$("exitBtn").hidden=!user;
     try{
-      if(isStaffMode){display("staffScreen");$("staffContent").hidden=true;$("staffLoginPanel").hidden=!!user;if(user)await loadStaff(user,generation);return;}
+      if(isStaffMode){$("staffLoginText").textContent=staffMode==="visit"?"Ingresa con una cuenta autorizada para validar automáticamente la compra tras escanear el QR.":"Ingresa con una cuenta autorizada para confirmar el canje.";display("staffScreen");$("staffContent").hidden=true;$("staffLoginPanel").hidden=!!user;if(user)await loadStaff(user,generation);return;}
       if(!user){display(isCode(invite)?"guest":"welcome");return;}
       await loadProfile(user,generation);
     }catch(e){if(generation===authGeneration){display(isStaffMode?"staffScreen":"welcome");message(describe(e),"error")}}

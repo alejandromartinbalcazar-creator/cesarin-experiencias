@@ -1,4 +1,4 @@
-# Club Cesarín — piloto v1
+# Club Cesarín — piloto v2
 
 ## Requisitos
 - Proyecto Firebase `cesarin-experiencias`, base Firestore Standard en modo nativo.
@@ -12,18 +12,18 @@
 
 ## Prueba de piloto
 - Cuenta A (cliente): entrar a Club, iniciar sesión Google, completar nombre y celular, compartir enlace.
-- Cuenta B (cliente nuevo): abrir enlace antes de registrarse, crear cuenta, mostrar QR de visita.
-- Cuenta C (personal autorizado): escanear QR con cámara, ingresar a Google, confirmar compra pagada e ingresar ID único de pedido/comprobante.
-- Verificar que A obtenga exactamente un amigo y desbloquee el tamal, que B no pueda volver a usar su QR, y que el mismo ID de pedido no sirva dos veces.
+- Cuenta B (cliente nuevo): abrir enlace antes de registrarse, crear cuenta, ver la invitación lista y mostrar QR de visita después de pagar.
+- Cuenta C (personal autorizado): escanear QR con cámara, ingresar a Google, abrir el enlace del QR después de comprobar el pago: la visita se valida automáticamente.
+- Verificar que A obtenga exactamente un amigo y desbloquee el tamal, que B no pueda volver a usar su QR.
 - A presenta el QR de canje del tamal; C lo confirma una sola vez.
 - Un segundo amigo con compra válida suma otro; solo al alcanzar cinco compras se habilita el combo.
 - Verificar que una cuenta no autorizada no puede validar ni canjear, ni consultar datos personales ajenos.
 - El miembro invitante no puede ver ni modificar los datos de sus amigos.
-- El personal no puede validar su propia compra, sus propios invitados o recompensas. Para pruebas, usar dos cuentas de cliente distintas de la cuenta de caja.
+- Al escanear, si el personal ya inició sesión, no hay pasos adicionales. El canje de premios conserva la confirmación explícita. El personal no puede validar su propia compra, sus propios invitados o recompensas. Para pruebas, usar dos cuentas de cliente distintas de la cuenta de caja.
 
 ## Consideraciones
 - El número de celular es declarado, no verificado por SMS. La identidad técnica es la cuenta Google.
-- El sistema confirma una compra mediante validación manual del personal y un ID de pedido único. No comprueba automáticamente el pago en el POS.
+- El sistema registra una compra mediante el escaneo autorizado del personal después de comprobar el pago; no pide ID de pedido. El mismo invitado solo cuenta una vez. No comprueba automáticamente el pago en el POS. El QR es de uso único efectivo por invitado; no abrir el enlace antes de comprobar su compra.
 - Los premios de 1 y 5 amigos son hitos acumulativos, de un solo uso. No generan giros.
 - Las promociones requieren consentimiento separado. Antes de una apertura general, revisar el aviso de tratamiento de datos y las reglas, así como el procedimiento de eliminación de datos.
 - Las reglas son un prototipo con validaciones de acceso, esquema y transacciones. Validar contra el emulador y probar de extremo a extremo antes de anunciar el Club.

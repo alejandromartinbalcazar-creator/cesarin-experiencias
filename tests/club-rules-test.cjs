@@ -8,7 +8,7 @@ function change(path,data){return {update:{name:prefix+path,fields:fields(data)}
 async function commit(token,writes,expect){const res=await fetch(base+':commit',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({writes})});const data=await res.json();if(res.ok!==expect)throw Error('Unexpected '+res.status+' '+JSON.stringify(data));return data}
 async function get(token,path,expect){const res=await fetch(base+'/'+path,{headers:token?{Authorization:'Bearer '+token}:{}});assert.equal(res.ok,expect,await res.text());}
 function register(uid,code,inviter=null,source=null,phone='987654321'){return [create('clubProfiles/'+uid,{name:'Cliente '+uid,phone,marketing:false,inviteCode:code}),create('clubMembers/'+uid,{uid,inviteCode:code,invitedBy:inviter,invitationCode:source}),create('clubCodes/'+code,{uid}),create('clubStats/'+uid,{count:0,lastGuestUid:null,redeemed1:false,redeemed5:false})]}
-function validate(guest,inviter,order,staff,count=1){return [create('clubVisits/'+guest,{guestUid:guest,inviterUid:inviter,orderId:order,staffUid:staff}),create('clubOrders/'+order,{guestUid:guest,staffUid:staff}),change('clubStats/'+inviter,{count,lastGuestUid:guest})]}
+function validate(guest,inviter,staff,count=1){return [create('clubVisits/'+guest,{guestUid:guest,inviterUid:inviter,staffUid:staff}),change('clubStats/'+inviter,{count,lastGuestUid:guest})]}
 function claim(uid,value,staff){return [create('clubClaims/'+uid+'_'+value,{uid,reward:value,staffUid:staff}),change('clubStats/'+uid,{['redeemed'+value]:true})]}
 (async()=>{
 const a=jwt('InviterA'),b=jwt('GuestB'),c=jwt('GuestC'),staff=jwt('Staff','staff@example.com');
@@ -22,21 +22,26 @@ await commit(a,[change('clubProfiles/InviterA',{inviteCode:'ZZZZZZZZ'})],false);
 await commit(a,[change('clubProfiles/InviterA',{name:'x'.repeat(1000)})],false);
 await commit(a,[change('clubProfiles/InviterA',{marketing:true})],true);
 await commit(a,[create('clubStaff/InviterA@example.com',{active:true},false)],false);
-await commit(b,validate('GuestB','InviterA','ORDER-001','GuestB'),false);
+await commit(b,validate('GuestB','InviterA','GuestB'),false);
 await commit(staff,[change('clubStats/InviterA',{count:1,lastGuestUid:'GuestB'})],false);
-await commit(staff,validate('GuestB','InviterA','ORDER-001','Staff'),true);
-await commit(staff,validate('GuestB','InviterA','ORDER-002','Staff'),false);
-await commit(staff,validate('GuestC','InviterA','ORDER-001','Staff',2),false);
+await commit(staff,validate('GuestB','InviterA','Staff'),true);
+await commit(staff,validate('GuestB','InviterA','Staff'),false);
+await commit(staff,validate('GuestB','InviterA','Staff',2),false);
+await commit(staff,[create('clubOrders/LEGACY-TEST',{guestUid:'GuestC',staffUid:'Staff'})],false);
+await commit('owner',[create('clubStaff/InviterA@example.com',{active:true},false)],true);
+await commit(a,validate('GuestC','InviterA','InviterA',2),false);
+await commit('owner',[create('clubStaff/GuestC@example.com',{active:true},false)],true);
+await commit(c,validate('GuestC','InviterA','GuestC',2),false);
 await commit(a,claim('InviterA',1,'InviterA'),false);
 await commit(staff,claim('InviterA',5,'Staff'),false);
 await commit(staff,claim('InviterA',1,'Staff'),true);
 await commit(staff,claim('InviterA',1,'Staff'),false);
-await commit(staff,validate('GuestC','InviterA','ORDER-003','Staff',2),true);
+await commit(staff,validate('GuestC','InviterA','Staff',2),true);
 for(const [uid,code,n] of [['GuestD','DEFGHJKL',3],['GuestE','EFGHJKLM',4],['GuestF','FGHJKLMN',5]]){
 await commit(jwt(uid),register(uid,code,'InviterA','ABCDEFGH'),true);
-await commit(staff,validate(uid,'InviterA','ORDER-00'+(n+1),'Staff',n),true);
+await commit(staff,validate(uid,'InviterA','Staff',n),true);
 }
 await commit(staff,claim('InviterA',5,'Staff'),true);
 await commit(staff,claim('InviterA',5,'Staff'),false);
-console.log('PASS: registration, optional marketing update, PII isolation, role denial, staff-only validation, atomic counter, duplicate visit/order, reward thresholds and one-use redemption.');
+console.log('PASS: registration, optional marketing update, PII isolation, role denial, staff-only validation, atomic counter, duplicate visit, legacy writes denied, self-benefit denied, reward thresholds and one-use redemption.');
 })().catch(e=>{console.error(e);process.exitCode=1});
