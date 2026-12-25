@@ -8,7 +8,7 @@ function change(path,data){return {update:{name:prefix+path,fields:fields(data)}
 async function commit(token,writes,expect){const res=await fetch(base+':commit',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({writes})});const data=await res.json();if(res.ok!==expect)throw Error('Unexpected '+res.status+' '+JSON.stringify(data));return data}
 async function get(token,path,expect){const res=await fetch(base+'/'+path,{headers:token?{Authorization:'Bearer '+token}:{}});assert.equal(res.ok,expect,await res.text());}
 function register(uid,code,inviter=null,source=null,phone='987654321'){return [create('clubProfiles/'+uid,{name:'Cliente '+uid,phone,marketing:false,inviteCode:code}),create('clubMembers/'+uid,{uid,inviteCode:code,invitedBy:inviter,invitationCode:source}),create('clubCodes/'+code,{uid}),create('clubStats/'+uid,{count:0,lastGuestUid:null,redeemed1:false,redeemed5:false})]}
-function validate(guest,inviter,staff,count=1){return [create('clubVisits/'+guest,{guestUid:guest,inviterUid:inviter,staffUid:staff}),change('clubStats/'+inviter,{count,lastGuestUid:guest})]}
+function validate(guest,inviter,staff,count=1){return [create('clubVisits/'+guest,{guestUid:guest,inviterUid:inviter,staffUid:staff,coffeeEligible:true}),change('clubStats/'+inviter,{count,lastGuestUid:guest})]}
 function claim(uid,value,staff){return [create('clubClaims/'+uid+'_'+value,{uid,reward:value,staffUid:staff}),change('clubStats/'+uid,{['redeemed'+value]:true})]}
 (async()=>{
 const a=jwt('InviterA'),b=jwt('GuestB'),c=jwt('GuestC'),staff=jwt('Staff','staff@example.com');
@@ -24,7 +24,12 @@ await commit(a,[change('clubProfiles/InviterA',{marketing:true})],true);
 await commit(a,[create('clubStaff/InviterA@example.com',{active:true},false)],false);
 await commit(b,validate('GuestB','InviterA','GuestB'),false);
 await commit(staff,[change('clubStats/InviterA',{count:1,lastGuestUid:'GuestB'})],false);
+await commit(staff,[create('clubCoffeeClaims/GuestB',{uid:'GuestB',staffUid:'Staff'})],false);
 await commit(staff,validate('GuestB','InviterA','Staff'),true);
+await commit(b,[create('clubCoffeeClaims/GuestB',{uid:'GuestB',staffUid:'GuestB'})],false);
+await commit(staff,[create('clubCoffeeClaims/GuestB',{uid:'GuestB',staffUid:'Staff'})],true);
+await commit(staff,[create('clubCoffeeClaims/GuestB',{uid:'GuestB',staffUid:'Staff'})],false);
+await get(b,'clubCoffeeClaims/GuestB',true);await get(c,'clubCoffeeClaims/GuestB',false);
 await commit(staff,validate('GuestB','InviterA','Staff'),false);
 await commit(staff,validate('GuestB','InviterA','Staff',2),false);
 await commit(staff,[create('clubOrders/LEGACY-TEST',{guestUid:'GuestC',staffUid:'Staff'})],false);
@@ -43,5 +48,5 @@ await commit(staff,validate(uid,'InviterA','Staff',n),true);
 }
 await commit(staff,claim('InviterA',5,'Staff'),true);
 await commit(staff,claim('InviterA',5,'Staff'),false);
-console.log('PASS: registration, optional marketing update, PII isolation, role denial, staff-only validation, atomic counter, duplicate visit, legacy writes denied, self-benefit denied, reward thresholds and one-use redemption.');
+console.log('PASS: registration, optional marketing update, PII isolation, role denial, staff-only validation, atomic counter, duplicate visit, legacy writes denied, self-benefit denied, coffee requires visit, authorized staff, one-use redemption; reward thresholds and one-use redemption.');
 })().catch(e=>{console.error(e);process.exitCode=1});

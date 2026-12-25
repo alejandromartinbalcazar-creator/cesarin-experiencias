@@ -31,3 +31,9 @@
 ## Pruebas de reglas
 `npx -y firebase-tools@latest emulators:exec --only firestore --project demo-cesarin "node tests/club-rules-test.cjs"`
 La prueba usa datos ficticios y el puerto por defecto 8080 (o `FIRESTORE_EMULATOR_HOST`).
+
+## Café de bienvenida
+- Tras desplegar esta versión, cada nueva visita validada de un invitado habilita un café gratis. Las visitas validadas previamente no reciben automáticamente este premio.
+- El invitado muestra el QR del café; el personal autorizado confirma su entrega después de darlo. El registro de canje es único y no puede modificarse desde el cliente.
+- Pruebas: validar visita nueva, comprobar disponibilidad, canjear una vez, denegar intentos antes de la visita, por personal no autorizado, por el propio invitado y canjes duplicados.
+- Los premios anteriores del invitante siguen siendo los mismos; la nueva escala de premios aún no está implementada.

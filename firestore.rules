@@ -6,7 +6,8 @@ service cloud.firestore {
     // clubMembers/{uid}: uid, inviteCode, invitedBy (uid or null), invitationCode (code or null), createdAt. Immutable.
     // clubCodes/{code}: uid, createdAt. Immutable, get-only for authenticated users.
     // clubStats/{uid}: count (int), lastGuestUid (uid or null), redeemed1/5 (bool), createdAt.
-    // clubVisits/{guestUid}: guestUid, inviterUid, staffUid, createdAt. One per guest.
+    // clubVisits/{guestUid}: guestUid, inviterUid, staffUid, coffeeEligible, createdAt. Immutable.
+    // clubCoffeeClaims/{guestUid}: uid, staffUid, createdAt. Immutable, one per eligible guest.
     // clubOrders/{orderId}: legacy purchase records, read-only.
     // clubClaims/{uid_reward}: uid, reward (1 or 5), staffUid, createdAt. One per milestone.
     // clubStaff/{verifiedGoogleEmail}: active (bool). IAM/console provisioning only.
@@ -52,7 +53,7 @@ service cloud.firestore {
         d.createdAt is timestamp;
     }
     function validVisit(d,uid) {
-      return only(d,['guestUid','inviterUid','staffUid','createdAt']) &&
+      return only(d,['guestUid','inviterUid','staffUid','coffeeEligible','createdAt']) && d.coffeeEligible == true &&
         validUid(d.guestUid) && d.guestUid == uid && validUid(d.inviterUid) &&
         d.inviterUid != uid && validUid(d.staffUid) &&
         d.createdAt is timestamp;
@@ -135,6 +136,16 @@ service cloud.firestore {
     match /clubOrders/{orderId} {
       allow get: if staff();
 
+    }
+    match /clubCoffeeClaims/{uid} {
+      allow get: if owner(uid) || staff();
+      function validCoffeeClaim(d) {
+        return only(d,['uid','staffUid','createdAt']) && validUid(uid) &&
+          d.uid == uid && validUid(d.staffUid) && d.staffUid == request.auth.uid &&
+          uid != request.auth.uid && d.createdAt == request.time &&
+          get(/databases/$(database)/documents/clubVisits/$(uid)).data.coffeeEligible == true;
+      }
+      allow create: if staff() && validCoffeeClaim(request.resource.data);
     }
     match /clubClaims/{claimId} {
       allow get: if staff();
