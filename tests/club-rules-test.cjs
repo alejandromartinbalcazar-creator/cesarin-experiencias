@@ -8,7 +8,7 @@ function change(path,data){return {update:{name:prefix+path,fields:fields(data)}
 async function commit(token,writes,expect){const res=await fetch(base+':commit',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({writes})});const data=await res.json();if(res.ok!==expect)throw Error('Unexpected '+res.status+' '+JSON.stringify(data));return data}
 async function get(token,path,expect){const res=await fetch(base+'/'+path,{headers:token?{Authorization:'Bearer '+token}:{}});assert.equal(res.ok,expect,await res.text());}
 function register(uid,code,inviter=null,source=null,phone='987654321'){return [create('clubProfiles/'+uid,{name:'Cliente '+uid,phone,marketing:false,inviteCode:code}),create('clubMembers/'+uid,{uid,inviteCode:code,invitedBy:inviter,invitationCode:source}),create('clubCodes/'+code,{uid}),create('clubStats/'+uid,{count:0,lastGuestUid:null,redeemed1:false,redeemed5:false})]}
-function validate(guest,inviter,staff,count=1){return [create('clubVisits/'+guest,{guestUid:guest,inviterUid:inviter,staffUid:staff,coffeeEligible:true}),change('clubStats/'+inviter,{count,lastGuestUid:guest})]}
+function validate(guest,inviter,staff,count=1){return [create('clubVisits/'+guest,{guestUid:guest,inviterUid:inviter,staffUid:staff,coffeeEligible:true}),change('clubStats/'+inviter,{count,lastGuestUid:guest,...(count<=5?{planVersion:2}:{})})]}
 function claim(uid,value,staff){return [create('clubClaims/'+uid+'_'+value,{uid,reward:value,staffUid:staff}),change('clubStats/'+uid,{['redeemed'+value]:true})]}
 (async()=>{
 const a=jwt('InviterA'),b=jwt('GuestB'),c=jwt('GuestC'),staff=jwt('Staff','staff@example.com');
@@ -43,5 +43,20 @@ await commit(staff,validate(uid,'InviterA','Staff',n),true);
 }
 await commit(staff,claim('InviterA',5,'Staff'),true);
 await commit(staff,claim('InviterA',5,'Staff'),false);
+await commit(staff,claim('InviterA',10,'Staff'),false);
+for(const [uid,code,n] of [['GuestG','GHJKLMNP',6],['GuestH','HJKLMNPQ',7],['GuestI','JKLMNPQR',8],['GuestJ','KLMNPQRS',9],['GuestK','LMNPQRST',10]]){
+await commit(jwt(uid),register(uid,code,'InviterA','ABCDEFGH'),true);
+await commit(staff,validate(uid,'InviterA','Staff',n),true);
+}
+await commit(a,claim('InviterA',10,'InviterA'),false);
+await commit(staff,[change('clubStats/InviterA',{redeemed10:true})],false);
+await commit(staff,claim('InviterA',10,'Staff'),true);
+await commit(staff,claim('InviterA',10,'Staff'),false);
+// Seed an existing earned milestone using the emulator admin identity.
+const legacy=register('Legacy','ZZZZZZZY');
+legacy[3].update.fields.count=val(5);legacy[3].update.fields.lastGuestUid=val('OldGuest');
+await commit('owner',legacy,true);
+await commit(staff,claim('Legacy',5,'Staff'),true);
+await commit(staff,claim('Legacy',5,'Staff'),false);
 console.log('PASS: registration, optional marketing update, PII isolation, role denial, staff-only validation, atomic counter, duplicate visit, legacy writes denied, self-benefit denied, reward thresholds and one-use redemption.');
 })().catch(e=>{console.error(e);process.exitCode=1});

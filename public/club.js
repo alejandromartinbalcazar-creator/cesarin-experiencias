@@ -45,14 +45,17 @@ async function loadProfile(user,generation){
   if(isCode(invite)&&invite!==membership.invitationCode)message("Las invitaciones solo son válidas al crear una cuenta nueva.");
   listenDashboard(user.uid);
 }
+const milestones=[1,5,10];
+const oldFive=stat=>stat.count>=5&&stat.planVersion!==2;
+function rewardName(threshold,stat){return threshold===1?"Tamal":threshold===5&&!oldFive(stat)?"Desayuno Maleño":"Combo Cesarín"}
 function listenDashboard(uid){
   stopListeners();$("welcomeName").textContent="¡Hola, "+(profile.name.split(" ")[0]||"amigo")+"!";$("inviteCode").textContent=profile.inviteCode;
   $("validatedCount").textContent="…";$("progressLabel").textContent="Cargando…";$("progressBar").style.width="0%";
-  $("claim1").disabled=true;$("claim5").disabled=true;
+  for(const t of milestones)$("claim"+t).disabled=true; $("rewardCelebration").hidden=true;
   unsubscribe=onSnapshot(ref("clubStats",uid),snapshot=>{if(!snapshot.exists()){message("No pudimos cargar tu progreso.","error");return;}const next=snapshot.data();
-    const reached=[5,1].find(t=>next.count>=t&&!next["redeemed"+t]&&(!stats||stats.count<t));
-    if(reached){$("rewardCelebration").textContent="🎉 ¡Ganaste "+(reached===1?"un tamal gratis":"un Combo Cesarín")+"! Ya puedes canjearlo.";$("rewardCelebration").hidden=false;}
-    if(![1,5].some(t=>next.count>=t&&!next["redeemed"+t]))$("rewardCelebration").hidden=true;
+    const reached=[...milestones].reverse().find(t=>next.count>=t&&!next["redeemed"+t]&&(!stats||stats.count<t));
+    if(reached){$("rewardCelebration").textContent="🎉 ¡Ganaste! "+rewardName(reached,next)+" disponible para canjear.";$("rewardCelebration").hidden=false;}
+    else if(stats&&milestones.some(t=>!stats["redeemed"+t]&&next["redeemed"+t]))$("rewardCelebration").hidden=true;
     stats=next;renderStats();},e=>message(describe(e),"error"));
   $("guestCard").hidden=!membership.invitedBy;
   if(membership.invitedBy){
@@ -65,7 +68,26 @@ function listenDashboard(uid){
     },e=>message(describe(e),"error"));
   }
 }
-function renderStats(){const n=stats.count;$("validatedCount").textContent=String(n);$("progressLabel").textContent=Math.min(n,5)+" de 5 amigos";$("progressBar").style.width=Math.min(n*20,100)+"%";for(const threshold of [1,5]){const button=$("claim"+threshold),redeemed=stats["redeemed"+threshold];button.disabled=redeemed||n<threshold;button.textContent=redeemed?"Canjeado":n>=threshold?"Canjear":"Por conseguir";}}
+function renderStats(){
+  const n=stats.count,goal=milestones.find(t=>n<t),legacy=oldFive(stats);
+  $("validatedCount").textContent=String(n);
+  $("countCaption").textContent=n===1?" amigo ya compró":" amigos ya compraron";
+  $("rewardName5").textContent=rewardName(5,stats);
+  $("photo5").className="reward-photo "+(legacy?"combo":"breakfast");
+  $("legacyRewardNote").hidden=!legacy;
+  const gap=goal?goal-n:0;
+  $("nextGoal").textContent=goal?(gap===1?"Te falta 1 amigo":"Te faltan "+gap+" amigos")+" para tu "+rewardName(goal,stats)+".":"¡Alcanzaste todas las recompensas!";
+  const max=goal||10,value=Math.min(n,max);
+  $("progressLabel").textContent=value+" de "+max+" amigos";
+  $("progressTrack").setAttribute("aria-valuemax",max);$("progressTrack").setAttribute("aria-valuenow",value);
+  $("progressBar").style.width=(value/max*100)+"%";
+  for(const t of milestones){
+    const button=$("claim"+t),redeemed=stats["redeemed"+t]===true;
+    button.disabled=redeemed||n<t;
+    button.textContent=redeemed?"✓ Canjeado":n>=t?"Canjear":Math.min(n,t)+" de "+t;
+    button.classList.toggle("redeemed",redeemed);button.classList.toggle("available",!redeemed&&n>=t);
+  }
+}
 function inviteUrl(){return base()+"?ref="+encodeURIComponent(profile.inviteCode)+"&amigo="+encodeURIComponent(profile.name.trim().split(/\s+/)[0])}
 async function saveProfile(event){
   event.preventDefault();if(!current)return;const button=event.submitter||$("profileForm").querySelector("button");button.disabled=true;message("");
@@ -92,7 +114,7 @@ async function saveProfile(event){
           tx.set(profileRef,{name,phone,marketing,inviteCode:code,createdAt:serverTimestamp()});
           tx.set(memberRef,{uid,inviteCode:code,invitedBy:inviter,invitationCode:source,createdAt:serverTimestamp()});
           tx.set(codeRef,{uid,createdAt:serverTimestamp()});
-          tx.set(statsRef,{count:0,lastGuestUid:null,redeemed1:false,redeemed5:false,createdAt:serverTimestamp()});
+          tx.set(statsRef,{count:0,lastGuestUid:null,redeemed1:false,redeemed5:false,redeemed10:false,planVersion:2,createdAt:serverTimestamp()});
         });
         registered=true;
       }catch(e){if(e.message==="code-collision")continue;if(e.message==="already-registered"){registered=true;break}throw e;}
@@ -105,7 +127,7 @@ async function showQR(mode,reward=0){
   if(!current)return;message("");qrMode=mode;qrReturn=currentScreen;
   const url=base()+"?staff="+mode+"&uid="+encodeURIComponent(current.uid)+(reward?"&reward="+reward:"");
   $("qrTitle").textContent=mode==="visit"?"Tu invitación":"Tu recompensa";
-  $("qrDescription").textContent=mode==="visit"?"Después de pagar tu compra, muestra este QR al personal. Al validarlo, ayudarás a "+(invitationName(membership?.invitationCode)||"quien te invitó")+" a acercarse a su próximo premio.":"Muestra este QR al personal para retirar "+(reward===1?"tu tamal gratis.":"tu Combo Cesarín.");
+  $("qrDescription").textContent=mode==="visit"?"Después de pagar tu compra, muestra este QR al personal. Al validarlo, ayudarás a "+(invitationName(membership?.invitationCode)||"quien te invitó")+" a acercarse a su próximo premio.":"Muestra este QR al personal para retirar "+("tu "+rewardName(reward,stats)+".");
   $("qrBack").textContent=qrReturn==="invitationReady"?"Volver a mi invitación":qrReturn==="invitationDone"?"Volver a mi visita":"Volver a Mi Club";
   $("qrCodeText").textContent="Solo puede validarlo el personal autorizado.";$("qrCanvas").getContext("2d").clearRect(0,0,224,224);display("qrScreen");
   try{const canvas=$("qrCanvas"),ctx=canvas.getContext("2d"),qr=window.qrcode(0,"M");qr.addData(url);qr.make();const size=qr.getModuleCount(),cell=Math.floor(224/(size+8)),offset=Math.floor((224-size*cell)/2);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,224,224);ctx.fillStyle="#2e1407";for(let row=0;row<size;row++)for(let col=0;col<size;col++)if(qr.isDark(row,col))ctx.fillRect(offset+col*cell,offset+row*cell,cell,cell)}
@@ -116,7 +138,7 @@ async function loadStaff(user,generation){
   if(!user.emailVerified||!user.email){message("La cuenta de personal debe tener correo Google verificado.","error");return}
   const permission=await getDoc(ref("clubStaff",user.email));if(generation!==authGeneration)return;
   if(!permission.exists()||permission.data().active!==true){message("Esta cuenta no está autorizada para validar en caja.","error");return}
-  if(!isUid(targetUid)||(staffMode==="claim"&&![1,5].includes(targetReward))){message("El QR no es válido.","error");return;}
+  if(!isUid(targetUid)||(staffMode==="claim"&&!milestones.includes(targetReward))){message("El QR no es válido.","error");return;}
   if(targetUid===user.uid){message("No puedes validar tus propias compras o recompensas.","error");return}
   const memberSnapshot=await getDoc(ref("clubMembers",targetUid));
   if(generation!==authGeneration)return;
@@ -136,7 +158,7 @@ async function loadStaff(user,generation){
     if(generation!==authGeneration)return;
     if(!stat.exists()||stat.data().count<targetReward){message("El cliente todavía no alcanzó esta recompensa.","error");return}
     if(stat.data()["redeemed"+targetReward]){message("Esta recompensa ya fue canjeada.","success");return}
-    $("staffTitle").textContent=targetReward===1?"Entregar tamal gratis":"Entregar Combo Cesarín";
+    $("staffTitle").textContent="Entregar "+rewardName(targetReward,stat.data());
     $("staffDescription").textContent="Confirma únicamente después de entregar el premio al cliente.";
     $("confirmStaff").textContent="Confirmar canje";
   }
@@ -155,7 +177,7 @@ async function confirmStaff(){
         const [visit,stat]=await Promise.all([tx.get(vref),tx.get(sref)]);
         if(visit.exists())throw Error("Esta invitación ya fue validada.");if(!stat.exists())throw Error("El invitante no tiene una cuenta válida.");
         tx.set(vref,{guestUid:uid,inviterUid:inviter,staffUid,coffeeEligible:true,createdAt:serverTimestamp()});
-        tx.update(sref,{count:stat.data().count+1,lastGuestUid:uid});
+        const previous=stat.data();tx.update(sref,{count:previous.count+1,lastGuestUid:uid,...(previous.count<5&&previous.planVersion!==2?{planVersion:2}:{})});
       });
       message("¡Compra validada! Se sumó un amigo al Club.","success");
     }else{
@@ -182,7 +204,7 @@ $("exitBtn").onclick=async()=>{stopListeners();await signOut(auth)};
 $("profileForm").onsubmit=saveProfile;
 $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());message("Enlace copiado.","success")}catch{message("Copia este enlace: "+inviteUrl())}};
 $("shareInvite").onclick=()=>{const text="¡Ven a conocer Cesarín en Mala! Prueba sus tamales y chicharrones. Te invito aquí: "+inviteUrl();window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener,noreferrer")};
-$("claim1").onclick=()=>showQR("claim",1);$("claim5").onclick=()=>showQR("claim",5);$("guestQR").onclick=()=>showQR("visit");
+$("claim1").onclick=()=>showQR("claim",1);$("claim5").onclick=()=>showQR("claim",5);$("claim10").onclick=()=>showQR("claim",10);$("guestQR").onclick=()=>showQR("visit");
 $("readyQR").onclick=()=>showQR("visit");
 $("readyClub").onclick=$("doneClub").onclick=()=>{display("dashboard");message("")};
 $("qrBack").onclick=()=>{display(qrReturn);message("")};

@@ -5,11 +5,11 @@ service cloud.firestore {
     // clubProfiles/{uid}: name (2..60), phone (PE mobile), marketing (bool), inviteCode (8 chars), createdAt.
     // clubMembers/{uid}: uid, inviteCode, invitedBy (uid or null), invitationCode (code or null), createdAt. Immutable.
     // clubCodes/{code}: uid, createdAt. Immutable, get-only for authenticated users.
-    // clubStats/{uid}: count (int), lastGuestUid (uid or null), redeemed1/5 (bool), createdAt.
+    // clubStats/{uid}: count (int), lastGuestUid (uid or null), redeemed1/5 (bool), optional redeemed10 (bool) and planVersion (2), createdAt.
     // clubVisits/{guestUid}: guestUid, inviterUid, staffUid, coffeeEligible, createdAt. Immutable.
     // Coffee is offered by staff on trust before payment; no coffee redemption is recorded.
     // clubOrders/{orderId}: legacy purchase records, read-only.
-    // clubClaims/{uid_reward}: uid, reward (1 or 5), staffUid, createdAt. One per milestone.
+    // clubClaims/{uid_reward}: uid, reward (1, 5 or 10), staffUid, createdAt. One per milestone.
     // clubStaff/{verifiedGoogleEmail}: active (bool). IAM/console provisioning only.
 
     function signedIn() { return request.auth != null; }
@@ -45,7 +45,10 @@ service cloud.firestore {
       return only(d,['uid','createdAt']) && validUid(d.uid) && d.createdAt is timestamp;
     }
     function validStats(d) {
-      return only(d,['count','lastGuestUid','redeemed1','redeemed5','createdAt']) &&
+      return d.keys().hasAll(['count','lastGuestUid','redeemed1','redeemed5','createdAt']) &&
+        d.keys().hasOnly(['count','lastGuestUid','redeemed1','redeemed5','redeemed10','planVersion','createdAt']) &&
+        (!('planVersion' in d) || d.planVersion == 2) &&
+        (!('redeemed10' in d) || (d.redeemed10 is bool && (!d.redeemed10 || d.count >= 10))) &&
         d.count is int && d.count >= 0 && d.count <= 1000000 &&
         ((d.count == 0 && d.lastGuestUid == null) || (d.count > 0 && validUid(d.lastGuestUid))) &&
         d.redeemed1 is bool && d.redeemed5 is bool &&
@@ -60,7 +63,7 @@ service cloud.firestore {
     }
     function validClaim(d) {
       return only(d,['uid','reward','staffUid','createdAt']) && validUid(d.uid) &&
-        d.reward is int && d.reward in [1,5] && validUid(d.staffUid) && d.createdAt is timestamp;
+        d.reward is int && d.reward in [1,5,10] && validUid(d.staffUid) && d.createdAt is timestamp;
     }
 
     match /clubStaff/{email} {
@@ -96,10 +99,13 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time && request.resource.data.count == 0 &&
         request.resource.data.lastGuestUid == null &&
         request.resource.data.redeemed1 == false && request.resource.data.redeemed5 == false &&
+        request.resource.data.get('redeemed10',false) == false &&
         getAfter(/databases/$(database)/documents/clubMembers/$(uid)).data.uid == uid;
       // Every count increment must be coupled to a new, unique visit in the same transaction.
       function countIncrement(d) {
-        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count','lastGuestUid']) &&
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count','lastGuestUid','planVersion']) &&
+          ((resource.data.count < 5 && d.get('planVersion',0) == 2) ||
+           (resource.data.count >= 5 && d.get('planVersion',0) == resource.data.get('planVersion',0))) &&
           d.count == resource.data.count + 1 && validUid(d.lastGuestUid) &&
           d.lastGuestUid != uid && d.lastGuestUid != request.auth.uid &&
           !exists(/databases/$(database)/documents/clubVisits/$(d.lastGuestUid)) &&
@@ -118,8 +124,14 @@ service cloud.firestore {
           !exists(/databases/$(database)/documents/clubClaims/$(uid + '_5')) &&
           getAfter(/databases/$(database)/documents/clubClaims/$(uid + '_5')).data.staffUid == request.auth.uid;
       }
+      function claimTen(d) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemed10']) &&
+          !resource.data.get('redeemed10',false) && d.redeemed10 == true && resource.data.count >= 10 &&
+          !exists(/databases/$(database)/documents/clubClaims/$(uid + '_10')) &&
+          getAfter(/databases/$(database)/documents/clubClaims/$(uid + '_10')).data.staffUid == request.auth.uid;
+      }
       allow update: if staff() && request.auth.uid != uid && validStats(request.resource.data) &&
-        (countIncrement(request.resource.data) || claimOne(request.resource.data) || claimFive(request.resource.data));
+        (countIncrement(request.resource.data) || claimOne(request.resource.data) || claimFive(request.resource.data) || claimTen(request.resource.data));
     }
     match /clubVisits/{guestUid} {
       allow get: if owner(guestUid) || staff();
@@ -145,7 +157,8 @@ service cloud.firestore {
         return validClaim(d) && d.uid != request.auth.uid && d.staffUid == request.auth.uid &&
           d.createdAt == request.time && prior.count >= d.reward &&
           ((d.reward == 1 && claimId == d.uid + '_1' && !prior.redeemed1 && after.redeemed1) ||
-           (d.reward == 5 && claimId == d.uid + '_5' && !prior.redeemed5 && after.redeemed5));
+           (d.reward == 5 && claimId == d.uid + '_5' && !prior.redeemed5 && after.redeemed5) ||
+           (d.reward == 10 && claimId == d.uid + '_10' && !prior.get('redeemed10',false) && after.redeemed10));
       }
       allow create: if staff() && validNewClaim(request.resource.data);
     }

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2e1407">
-<title>Club Cesarín</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="club.css">
+<title>Club Cesarín</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="club.css?v=3">
 </head>
 <body>
 <main class="club-app">
@@ -12,8 +12,8 @@
 <section id="welcome" class="screen" hidden>
   <div class="intro"><h1>Lo bueno se comparte</h1><p>Invita a tus amigos a conocer Cesarín y gana recompensas cuando nos visiten y compren.</p></div>
   <div class="reward-preview">
-    <div class="reward-line"><span class="food">🫔</span><div><h2>1 amigo</h2><p>Un tamal gratis</p></div></div>
-    <div class="reward-line"><span class="food">☕</span><div><h2>5 amigos</h2><p>Un Combo Cesarín</p></div></div>
+    <div class="reward-line"><span class="reward-photo tamal" aria-hidden="true"></span><div><h2>1 amigo</h2><p>Un tamal gratis</p></div></div>
+    <div class="reward-line"><span class="reward-photo breakfast" aria-hidden="true"></span><div><h2>5 amigos</h2><p>Desayuno Maleño</p></div></div><div class="reward-line"><span class="reward-photo combo" aria-hidden="true"></span><div><h2>10 amigos</h2><p>Combo Cesarín</p></div></div>
   </div>
   <button id="googleLogin" class="button google-button"><span class="google-g" aria-hidden="true"></span> Continuar con Google</button>
   <p class="center small">Tu cuenta protege tus invitaciones y premios.</p>
@@ -29,21 +29,29 @@
   </form>
 </section>
 <section id="dashboard" class="screen" hidden>
-  <div class="intro"><h1 id="welcomeName">¡Hola!</h1><p>Invita, comparte y disfruta tus recompensas.</p></div>
+  <div class="intro"><h1 id="welcomeName">¡Hola!</h1><p>Invita amigos a conocer Cesarín y gana recompensas cuando vengan a comprar.</p></div>
   <div id="guestCard" class="panel" hidden>
     <h2>Mi invitación recibida</h2><p id="guestStatus"></p><button id="guestQR" class="button secondary">Mostrar QR de mi visita</button>
   </div>
-  <div class="metric"><span id="validatedCount" class="metric-value">0</span><div><h2>Amigos que nos visitaron</h2><p>Compras verificadas por Cesarín</p></div></div>
-  <div class="panel">
-    <h2>Mis recompensas</h2><div id="rewardCelebration" class="celebration" role="status" hidden></div>
-    <div class="reward-line"><span class="food">🫔</span><div><h3>Tamal gratis</h3><p>1 amigo</p></div><button id="claim1" class="reward-button" disabled>Por conseguir</button></div>
-    <div class="reward-line"><span class="food">☕</span><div><h3>Combo Cesarín</h3><p id="progressLabel">0 de 5 amigos</p><div class="progress"><div id="progressBar"></div></div></div><button id="claim5" class="reward-button" disabled>Por conseguir</button></div>
+  <div class="progress-hero" aria-live="polite">
+    <div class="count-row"><span class="count-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2ZM16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></span><div><strong id="validatedCount">…</strong><span id="countCaption"> amigos ya compraron</span></div></div>
+    <p id="nextGoal">Cargando tu progreso…</p>
+    <div id="progressTrack" class="progress" role="progressbar" aria-label="Progreso hacia tu siguiente premio" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="progressBar"></div></div>
+    <p id="progressLabel" class="progress-label">Cargando…</p>
   </div>
-  <div class="panel share-panel">
-    <h2>Invita a un amigo</h2><p>Comparte tu enlace personal. Tu amigo cuenta después de comprar en el local.</p>
+  <section class="reward-section" aria-labelledby="rewardsTitle">
+    <h2 id="rewardsTitle">Tus recompensas</h2><div id="rewardCelebration" class="celebration" role="status" hidden></div>
+    <div class="premium-reward"><span class="reward-photo tamal" aria-hidden="true"></span><div class="reward-copy"><p>1 amigo</p><h3>Tamal</h3></div><button id="claim1" class="reward-button" disabled>Cargando…</button></div>
+    <div class="premium-reward"><span id="photo5" class="reward-photo breakfast" aria-hidden="true"></span><div class="reward-copy"><p>5 amigos</p><h3 id="rewardName5">Desayuno Maleño</h3></div><button id="claim5" class="reward-button" disabled>Cargando…</button></div>
+    <div class="premium-reward"><span class="reward-photo combo" aria-hidden="true"></span><div class="reward-copy"><p>10 amigos</p><h3>Combo Cesarín</h3></div><button id="claim10" class="reward-button" disabled>Cargando…</button></div>
+    <p id="legacyRewardNote" class="small" hidden>Conservas el Combo Cesarín que ya habías alcanzado con 5 amigos.</p>
+  </section>
+  <section class="share-panel">
+    <h2>¿Cómo ganas?</h2>
+    <div class="share-steps"><div><span aria-hidden="true">↗</span><p>Comparte tu enlace</p></div><div><span aria-hidden="true">♧</span><p>Tu amigo viene y compra</p></div><div><span aria-hidden="true">✓</span><p>El personal valida su visita</p></div></div>
+    <button id="shareInvite" class="button whatsapp"><span class="wa-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.9 9.9 0 1 0 12 2zm0 1.9a8 8 0 0 1 0 16 8 8 0 0 1-4.1-1.1l-.4-.2-2.8.7.8-2.7-.3-.5A8 8 0 0 1 12 3.9zm-3.4 4c-.2 0-.5.1-.7.4-.3.3-1 1-1 2.3s1 2.6 1.2 2.8c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.9.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.1-1.4-.1-.2-.3-.3-.6-.4l-2-1c-.3-.1-.5-.2-.7.1l-.9 1c-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.5-.6.3-.5c.1-.2.1-.4 0-.6l-.9-2c-.2-.5-.4-.5-.7-.5z"/></svg></span> Invitar por WhatsApp</button>
     <div class="code-box"><strong id="inviteCode">—</strong><button id="copyInvite" class="text-button">Copiar enlace</button></div>
-    <button id="shareInvite" class="button whatsapp">Compartir por WhatsApp</button>
-  </div>
+  </section>
   <button id="editProfile" class="text-button center">Administrar mis datos</button>
 </section>
 <section id="guest" class="screen" hidden>
@@ -85,5 +93,5 @@
 </section>
 <nav class="club-nav" aria-label="Navegación principal"><a href="/#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg>Inicio</a><a href="/#ruleta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C7 8 5 7 5 4.5c0-3 5-3 7 3.5 2-6.5 7-6.5 7-3.5C19 7 17 8 12 8z"/></svg>Ruleta</a><a class="active" href="/club.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg>Mi Club</a></nav>
 </main>
-<script src="qrcode.min.js"></script><script type="module" src="club.js"></script>
+<script src="qrcode.min.js"></script><script type="module" src="club.js?v=3"></script>
 </body></html>
