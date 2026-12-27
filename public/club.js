@@ -1,3 +1,5 @@
+// Load telemetry separately so a failure cannot block the Club.
+const track=(event,prize=-1)=>{void import("./analytics.js").then(m=>m.track(event,prize)).catch(()=>{});};
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,updateDoc,runTransaction,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -21,6 +23,7 @@ const targetReward=Number(params.get("reward"));
 const isUid=v=>/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const isCode=v=>/^[A-Z2-9]{8}$/.test(v);
 const isStaffMode=staffMode==="visit"||staffMode==="claim";
+if(!isStaffMode){track("club_view");if(isCode(invite))track("invite_view");}
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
 const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});};
@@ -199,11 +202,11 @@ async function confirmStaff(){
     message(describe(e),"error");
   }finally{b.disabled=false}
 }
-$("googleLogin").onclick=login;$("guestGoogle").onclick=login;$("staffGoogle").onclick=login;
+$("googleLogin").onclick=$("guestGoogle").onclick=()=>{track("club_google");return login();};$("staffGoogle").onclick=login;
 $("exitBtn").onclick=async()=>{stopListeners();await signOut(auth)};
 $("profileForm").onsubmit=saveProfile;
-$("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());message("Enlace copiado.","success")}catch{message("Copia este enlace: "+inviteUrl())}};
-$("shareInvite").onclick=()=>{const text="¡Ven a conocer Cesarín en Mala! Prueba sus tamales y chicharrones. Te invito aquí: "+inviteUrl();window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener,noreferrer")};
+$("copyInvite").onclick=async()=>{track("invite_copy");try{await navigator.clipboard.writeText(inviteUrl());message("Enlace copiado.","success")}catch{message("Copia este enlace: "+inviteUrl())}};
+$("shareInvite").onclick=()=>{track("invite_share");const text="¡Ven a conocer Cesarín en Mala! Prueba sus tamales y chicharrones. Te invito aquí: "+inviteUrl();window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener,noreferrer")};
 $("claim1").onclick=()=>showQR("claim",1);$("claim5").onclick=()=>showQR("claim",5);$("claim10").onclick=()=>showQR("claim",10);$("guestQR").onclick=()=>showQR("visit");
 $("readyQR").onclick=()=>showQR("visit");
 $("readyClub").onclick=$("doneClub").onclick=()=>{display("dashboard");message("")};
@@ -214,7 +217,7 @@ try{
   const response=await fetch("/__/firebase/init.json",{cache:"no-store"});if(!response.ok)throw Error("No se pudo cargar la configuración de Firebase.");
   const config=await response.json(),app=initializeApp(config);auth=getAuth(app);db=getFirestore(app);
   onAuthStateChanged(auth,async user=>{
-    const generation=++authGeneration;stopListeners();current=user;profile=null;membership=null;stats=null;message("");$("exitBtn").hidden=!user;
+    const generation=++authGeneration;stopListeners();current=user;profile=null;membership=null;stats=null;message("");$("exitBtn").hidden=!user;$("metricsLink").hidden=!(user?.emailVerified&&user.email==="alejandromartinbalcazar@gmail.com");
     try{
       if(isStaffMode){$("staffLoginText").textContent=staffMode==="visit"?"Ingresa con una cuenta autorizada para validar automáticamente la compra tras escanear el QR.":"Ingresa con una cuenta autorizada para confirmar el canje.";display("staffScreen");$("staffContent").hidden=true;$("staffLoginPanel").hidden=!!user;if(user)await loadStaff(user,generation);return;}
       if(!user){guestCopy(invite);display(isCode(invite)?"guest":"welcome");return;}

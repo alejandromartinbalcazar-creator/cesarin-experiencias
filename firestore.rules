@@ -10,6 +10,7 @@ service cloud.firestore {
     // Coffee is offered by staff on trust before payment; no coffee redemption is recorded.
     // clubOrders/{orderId}: legacy purchase records, read-only.
     // clubClaims/{uid_reward}: uid, reward (1, 5 or 10), staffUid, createdAt. One per milestone.
+    // experienceEvents/{anonymousUid_day_event}: event enum, day epoch ms (Peru calendar), prize int, createdAt timestamp. Immutable.
     // clubStaff/{verifiedGoogleEmail}: active (bool). IAM/console provisioning only.
 
     function signedIn() { return request.auth != null; }
@@ -19,6 +20,7 @@ service cloud.firestore {
         request.auth.token.email is string && request.auth.token.email.size() <= 254 &&
         request.auth.token.firebase.sign_in_provider == 'google.com';
     }
+    function analyticsAdmin() { return googleVerified() && request.auth.token.email == 'alejandromartinbalcazar@gmail.com'; }
     function staff() {
       return googleVerified() &&
         exists(/databases/$(database)/documents/clubStaff/$(request.auth.token.email)) &&
@@ -79,6 +81,7 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','marketing']);
     }
     match /clubMembers/{uid} {
+      allow list: if analyticsAdmin();
       allow get: if owner(uid) || staff();
       allow create: if googleVerified() && owner(uid) && validMember(request.resource.data,uid) &&
         request.resource.data.createdAt == request.time &&
@@ -134,6 +137,7 @@ service cloud.firestore {
         (countIncrement(request.resource.data) || claimOne(request.resource.data) || claimFive(request.resource.data) || claimTen(request.resource.data));
     }
     match /clubVisits/{guestUid} {
+      allow list: if analyticsAdmin();
       allow get: if owner(guestUid) || staff();
       function validNewVisit(d) {
         let prior = get(/databases/$(database)/documents/clubStats/$(d.inviterUid)).data;
@@ -150,6 +154,7 @@ service cloud.firestore {
 
     }
     match /clubClaims/{claimId} {
+      allow list: if analyticsAdmin();
       allow get: if staff();
       function validNewClaim(d) {
         let prior = get(/databases/$(database)/documents/clubStats/$(d.uid)).data;
@@ -161,6 +166,21 @@ service cloud.firestore {
            (d.reward == 10 && claimId == d.uid + '_10' && !prior.get('redeemed10',false) && after.redeemed10));
       }
       allow create: if staff() && validNewClaim(request.resource.data);
+    }
+    // Per anonymous authenticated browser identity, allow at most one of each event per Peru calendar day.
+    function validExperienceEvent(d, eventId) {
+      let localTime = request.time - duration.value(5, 'h');
+      let localDay = timestamp.date(localTime.year(), localTime.month(), localTime.day()).toMillis();
+      return only(d,['event','day','prize','createdAt']) &&
+        d.event is string && d.event in ['home_view','review_click','wheel_view','wheel_play','club_view','invite_view','invite_share','invite_copy','club_google'] &&
+        d.day is int && d.day == localDay &&
+        d.prize is int && ((d.event == 'wheel_play' && d.prize >= 0 && d.prize <= 5) || (d.event != 'wheel_play' && d.prize == -1)) &&
+        d.createdAt is timestamp && d.createdAt == request.time &&
+        eventId == request.auth.uid + '_' + string(d.day) + '_' + d.event;
+    }
+    match /experienceEvents/{eventId} {
+      allow create: if signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous' && validExperienceEvent(request.resource.data,eventId);
+      allow read: if analyticsAdmin();
     }
     match /{document=**} { allow read, write: if false; }
   }
