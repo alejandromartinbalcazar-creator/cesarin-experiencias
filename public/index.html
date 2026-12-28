@@ -76,6 +76,32 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
 @keyframes confettiFall{0%{opacity:1;transform:translate(0,-10vh) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--drift),105vh) rotate(var(--turn))}}
 @media(max-height:720px){.wheel-screen .wheel-wrap{width:min(100%,76vw,290px,44svh);margin:17px auto 16px}.wheel-screen .wheel-section h2{font-size:clamp(24px,6.6vw,29px)}.wheel-screen .spin{min-height:48px}.wheel-screen{padding-top:9px}.wheel-subtitle{margin-top:4px}}
 @media(prefers-reduced-motion:reduce){.wheel-wrap .wheel,.wheel-wrap .segment-content{transition:transform .15s}.prize-dialog[open] .prize-card{animation:none}.confetti-layer{display:none}}
+
+/* Review-first journey — primary action stays visible on compact phones. */
+.review-home{padding:20px 20px max(20px,env(safe-area-inset-bottom));gap:clamp(12px,2.15svh,22px);align-content:start;text-align:center}
+.review-steps{display:flex;align-items:center;justify-content:center;list-style:none;padding:0;margin:0;gap:9px;font:700 13px/1.15 system-ui}
+.review-steps li{display:flex;align-items:center;gap:7px;white-space:nowrap;min-width:0}
+.review-steps li:first-child{flex:1;justify-content:flex-start}
+.review-steps li:first-child::after{content:"";display:block;min-width:9px;height:2px;background:#d8bd91;flex:1;margin-left:2px}
+.review-step-next{color:#74583b}.review-step-number{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;background:#efdfc4;color:#765123;font:800 15px/1 system-ui}
+.review-step-current .review-step-number{background:var(--brand-ink);color:#fff8e8}
+.review-steps .wheel-preview{width:29px;height:29px;flex:none;margin-left:1px;border-width:2px}
+.review-steps .wheel-preview::after{inset:9px}.review-steps .wheel-preview::before{top:-4px;left:9px}
+.review-home h1{font:800 clamp(25px,6.4vw,33px)/1.13 Georgia,serif;letter-spacing:-.8px;margin:0;color:var(--brand-ink)}
+.review-photo{width:100%;height:clamp(145px,28svh,235px);display:block;object-fit:cover;object-position:78% 46%;border-radius:17px;background:#f0dfc3;box-shadow:0 2px 10px #5d361211}
+.review-rating{display:flex;justify-content:center;gap:clamp(4px,2.4vw,11px);margin:0;align-items:center}
+.rating-star{width:clamp(44px,12vw,55px);height:clamp(44px,12vw,55px);border:0;background:none;padding:5px;cursor:pointer;color:#c88016;display:grid;place-items:center;touch-action:manipulation}
+.rating-star svg{width:100%;height:100%;fill:transparent;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;transition:fill .18s,transform .18s}
+.rating-star.is-filled svg{fill:#ffbd4d;stroke:#c88016}.rating-star:active svg{transform:scale(.92)}.rating-star:focus-visible,.review-continue:focus-visible,.review-primary:focus-visible{outline:3px solid #a56115;outline-offset:2px;border-radius:9px}
+.review-caption{font-size:14px;line-height:1.35;color:var(--muted);margin:-7px 0 0;min-height:19px}
+.review-actions{display:grid;gap:7px}
+.review-primary{background:#ffb747;color:#321809;min-height:53px;border-radius:12px;box-shadow:0 3px 0 #d99531;padding:10px 12px;font:800 15px/1.25 system-ui;gap:10px}
+.review-primary .maps-pin{width:20px;height:27px;flex:none}
+.review-continue{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#806c59;font-size:13px;font-weight:500;min-height:44px;padding:8px}
+.bottom-nav[hidden]{display:none!important}
+@media(max-width:350px){.review-home{padding-left:12px;padding-right:12px}.review-steps{font-size:11px;gap:6px}.review-steps li{gap:5px}.review-step-number{width:25px;height:25px;font-size:13px}.review-steps .wheel-preview{width:25px;height:25px}.review-steps .wheel-preview::after{inset:7px}.review-steps .wheel-preview::before{left:7px}.review-primary{font-size:14px}}
+@media(max-height:690px){.review-home{padding-top:14px;gap:11px}.review-photo{height:clamp(118px,26svh,175px)}.review-home h1{font-size:clamp(24px,6vw,29px)}.review-rating .rating-star{height:45px;width:45px}.review-caption{font-size:13px;margin-top:-3px}.review-primary{min-height:49px}.review-actions{gap:3px}}
+@media(prefers-reduced-motion:reduce){.rating-star svg{transition:none}}
 </style></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
   <defs><filter id="prize-cutout" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -84,29 +110,32 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
 </svg>
 <main class="app-shell" id="app">
 <header class="app-header"><div class="brand">Cesarín<small>Tamales y chicharrones</small></div><span class="brand-mark" aria-hidden="true">C</span></header>
-<section id="inicio" class="screen home-screen" aria-labelledby="welcomeTitle">
-  <div class="welcome"><h1 id="welcomeTitle">¡Gracias por visitarnos!</h1></div>
-  <ol class="journey" aria-label="Pasos de la experiencia">
-  <li class="journey-step"><span class="journey-number" aria-label="Paso 1">1</span><section id="review" class="experience-card" aria-labelledby="reviewTitle">
-    <div class="card-top"><div class="card-icon review-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9z"/></svg></div><div class="card-copy"><h2 id="reviewTitle">¿Qué tal tu desayuno?</h2><p>Tu opinión nos ayuda a mejorar.</p><span class="review-optional">Reseña opcional</span></div></div>
-    <a class="review-button home-action" id="reviewLink" target="_blank" rel="noopener noreferrer">Dejar reseña en Google Maps <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9m8-1v6H5V6h6"/></svg></a>
-  </section></li>
-  <li class="journey-step"><span class="journey-number" aria-label="Paso 2">2</span><section class="experience-card journey-wheel" aria-labelledby="playTitle">
-    <div class="card-top"><div class="card-icon"><span class="wheel-preview" aria-hidden="true"></span></div><div class="card-copy"><h2 id="playTitle">¡Gira y gana!</h2><p>Descubre qué premio te espera.</p></div></div>
-    <a class="home-action wheel-action" href="#ruleta">Ir a la ruleta <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></a>
-  </section></li>
-  <li class="journey-step"><span class="journey-number" aria-label="Paso 3">3</span><section id="club" class="experience-card club-card" aria-labelledby="clubTitle">
-    <div class="card-top"><div class="card-icon club-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></div><div class="card-copy"><h2 id="clubTitle">Invita a tus amigos</h2><p>Gana recompensas cuando tus amigos nos visiten y realicen una compra.</p></div></div>
-    <a class="home-action wheel-action" href="/club.html">Conocer el Club</a>
-  </section></li>
+<section id="inicio" class="screen home-screen review-home" aria-labelledby="welcomeTitle">
+  <ol class="review-steps" aria-label="Tu recorrido">
+    <li class="review-step-current" aria-current="step"><span class="review-step-number">1</span><span>Tu opinión</span></li>
+    <li class="review-step-next"><span class="review-step-number">2</span><span>Ruleta Cesarín</span><span class="wheel-preview" aria-hidden="true"></span></li>
   </ol>
+  <h1 id="welcomeTitle">¿Qué tal tu desayuno?</h1>
+  <img class="review-photo" src="/desayuno-review.webp" alt="Tamal, pan con chicharrón y café" width="900" height="600" fetchpriority="high">
+  <div class="review-rating" role="group" aria-label="Valoración orientativa, no se publica automáticamente">
+    <button type="button" class="rating-star" data-rating="1" aria-label="1 estrella" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.8 4.7 1.1 6.7-5.9-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-.9z"/></svg></button>
+    <button type="button" class="rating-star" data-rating="2" aria-label="2 estrellas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.8 4.7 1.1 6.7-5.9-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-.9z"/></svg></button>
+    <button type="button" class="rating-star" data-rating="3" aria-label="3 estrellas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.8 4.7 1.1 6.7-5.9-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-.9z"/></svg></button>
+    <button type="button" class="rating-star" data-rating="4" aria-label="4 estrellas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.8 4.7 1.1 6.7-5.9-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-.9z"/></svg></button>
+    <button type="button" class="rating-star" data-rating="5" aria-label="5 estrellas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.8 4.7 1.1 6.7-5.9-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-.9z"/></svg></button>
+  </div>
+  <p class="review-caption" id="reviewCaption" aria-live="polite">Tu opinión nos ayuda a crecer.</p>
+  <div class="review-actions">
+    <a class="review-button review-primary" id="reviewLink" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps"><svg class="maps-pin" viewBox="0 0 24 32" aria-hidden="true"><path fill="#34a853" d="M12 32c-2-5-4.5-8.8-7.4-12.3L10 13l9.1 3C17 22 14.6 25.7 12 32z"/><path fill="#4285f4" d="M12 0a12 12 0 0 1 10.3 18.2L13 15l-3-5z"/><path fill="#ea4335" d="M12 0a12 12 0 0 0-9 4.1L9 11l6-9z"/><path fill="#fbbc04" d="M3 4.1a12 12 0 0 0 1.6 15.6L12 11.5z"/><circle cx="12" cy="11.5" r="4.1" fill="#fff9ee"/></svg><span>Dejar reseña en Google Maps</span></a>
+    <a id="reviewContinue" class="review-continue" href="#ruleta">Continuar sin reseña <span aria-hidden="true">→</span></a>
+  </div>
 </section>
 <section id="ruleta" class="screen wheel-screen" hidden>
   <a class="back-home" href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg> Volver al inicio</a>
   <section id="wheelSection" class="wheel-section"><div class="step"><span class="number">2</span><h2 id="wheelTitle">La ruleta de Cesarín</h2></div><p class="wheel-subtitle">Gira y descubre tu premio</p><div class="wheel-wrap" aria-label="Ruleta de dulces, café para llevar, tamal, descuento y sigue intentando"><div class="pointer"></div><div id="wheel" class="wheel"></div><div id="hub" class="hub" aria-hidden="true">C</div></div><button class="spin" id="spin" disabled>Cargando ruleta…</button><p class="optional">Dejar una reseña es opcional.</p><div id="result" class="result hidden" role="status" aria-live="polite"></div><p class="demo">1 giro por navegador al día · Máximo 200 giros diarios.</p><div id="wallet"></div><p class="demo">Café, dulces y tamal: canje el mismo día. Cupón 25%: una compra posterior, sin vencimiento.</p></section>
   <section class="experience-card club-card after-wheel"><div class="card-top"><div class="card-icon club-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></div><div class="card-copy"><h2>Lo bueno se comparte</h2><p>Club Cesarín: invita a tus amigos y gana por sus visitas y compras.</p><a class="club-link" href="/club.html">Conocer el Club →</a></div></div></section>
 </section>
-<nav class="bottom-nav" aria-label="Navegación principal">
+<nav id="bottomNav" class="bottom-nav" aria-label="Navegación principal" hidden>
   <a href="#inicio" data-tab="inicio" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg><span>Inicio</span></a>
   <a href="#ruleta" data-tab="ruleta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C7 8 5 7 5 4.5c0-3 5-3 7 3.5 2-6.5 7-6.5 7-3.5C19 7 17 8 12 8z"/></svg><span>Ruleta</span></a>
   <a href="/club.html" data-tab="club"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg><span>Club Cesarín</span></a>
@@ -168,7 +197,35 @@ function closePrize(){if(dialog.open)dialog.close();}
 by("prizeOK").addEventListener("click",closePrize);by("prizeClose").addEventListener("click",closePrize);
 dialog.addEventListener("close",()=>{clearTimeout(confettiTimer);confetti.replaceChildren();if(!by("ruleta").hidden&&!result.classList.contains("hidden")){result.setAttribute("tabindex","-1");result.focus({preventScroll:true});result.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}});
 
-const link=by("reviewLink");link.href=c.reviewUrl;let returning=false;link.addEventListener("click",()=>{window.cesarinTrack("review_click");returning=true;});function onReturn(){if(returning&&document.visibilityState!=="hidden"){returning=false;location.hash="ruleta";renderScreen();}}window.addEventListener("focus",onReturn);document.addEventListener("visibilitychange",onReturn);
+// Review rating is visual only; Google Maps receives no preselected score.
+const reviewStars=[...document.querySelectorAll("[data-rating]")];
+reviewStars.forEach(btn=>btn.addEventListener("click",()=>{
+ const score=Number(btn.dataset.rating);
+ reviewStars.forEach(star=>{const n=Number(star.dataset.rating);star.classList.toggle("is-filled",n<=score);star.setAttribute("aria-pressed",String(n===score));});
+ by("reviewCaption").textContent="Comparte tu valoración en Google Maps.";
+}));
+const link=by("reviewLink"),continueLink=by("reviewContinue");
+link.href=c.reviewUrl;
+const REVIEW_KEY="cesarin-review-return-v2",REVIEW_TTL=30*60*1000;
+let pendingReview=null;
+try{const state=JSON.parse(sessionStorage.getItem(REVIEW_KEY)||"null");if(state&&typeof state.started==="number"&&Date.now()-state.started<REVIEW_TTL&&Date.now()>=state.started)pendingReview=state;}catch{}
+function saveReviewState(){try{if(pendingReview)sessionStorage.setItem(REVIEW_KEY,JSON.stringify(pendingReview));else sessionStorage.removeItem(REVIEW_KEY);}catch{}}
+function updateContinueLabel(){continueLink.firstChild.textContent=pendingReview?"Continuar a la ruleta ":"Continuar sin reseña ";}
+function openWheel(){pendingReview=null;saveReviewState();updateContinueLabel();if(location.hash!=="#ruleta")location.hash="ruleta";else renderScreen();}
+link.addEventListener("click",()=>{window.cesarinTrack("review_click");pendingReview={started:Date.now(),departed:false};saveReviewState();updateContinueLabel();});
+continueLink.addEventListener("click",event=>{event.preventDefault();openWheel();});
+function markDeparture(){if(pendingReview){pendingReview.departed=true;saveReviewState();}}
+function onReturn(){
+ if(!pendingReview)return;
+ if(Date.now()-pendingReview.started>=REVIEW_TTL){pendingReview=null;saveReviewState();updateContinueLabel();return;}
+ if(pendingReview.departed&&document.visibilityState!=="hidden"&&(!location.hash||location.hash==="#inicio"))openWheel();
+}
+window.addEventListener("blur",markDeparture);
+window.addEventListener("pagehide",markDeparture);
+window.addEventListener("pageshow",onReturn);
+window.addEventListener("focus",onReturn);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")markDeparture();else onReturn();});
+updateContinueLabel();
 const appendText=(target,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;target.append(e);return e};
 function showReward(draw,celebrate=false){const item=items[draw.prize];if(!item)return;result.replaceChildren();result.classList.toggle("celebrate",celebrate);appendText(result,"strong",draw.prize===1?"¡Gracias por jugar!":"¡Ganaste!","prize-heading");result.append(art(draw.prize));appendText(result,"strong",item.label,"prize-name");appendText(result,"p",item.message);
  if(draw.code){if(draw.redeemed)appendText(result,"p","Premio ya canjeado.");else if(draw.expired)appendText(result,"p","Este premio venció.");else{appendText(result,"div",draw.code,"claim-code");appendText(result,"p","Muestra este código en caja. Un solo uso.");}}
@@ -189,12 +246,13 @@ async function init(){if(spinning)return;spin.disabled=true;spin.textContent="Ca
 spin.onclick=async()=>{if(spinning)return;prepareAudio();if(!ready){await init();return;}spinning=true;spin.disabled=true;spin.textContent="Girando…";result.classList.add("hidden");try{const {response:r,data}=await api("/api/play","POST");if(!r.ok)throw Error(data.error||"Intenta de nuevo");const draw=data.draw;window.cesarinTrack("wheel_play",Number(draw.prize));const target=(360-draw.prize*step)%360;const delta=360*5+((target-rotation%360+360)%360);rotation+=delta;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;spinSound(delta,reduced?.15:4);setWheelRotation(rotation);setTimeout(()=>{showReward(draw,true);spinning=false;},reduced?200:4100);}catch(e){result.replaceChildren();appendText(result,"p",e.message||"No se pudo conectar.");result.classList.remove("hidden");spinning=false;ready=false;spin.disabled=false;spin.textContent="Reintentar";}};
 // Home navigation: a review is optional, and both experiences use the existing wheel API.
 function renderScreen(){
- const route=location.hash.slice(1);const active=route==="ruleta"?"ruleta":route==="club"?"club":"inicio";
- window.cesarinTrack(active==="ruleta"?"wheel_view":"home_view");by("inicio").hidden=active==="ruleta";by("ruleta").hidden=active!=="ruleta";
+ const route=location.hash.slice(1);if(route==="club"){location.replace("/club.html");return;}const active=route==="ruleta"?"ruleta":"inicio";
+ if(active==="ruleta"&&pendingReview){pendingReview=null;saveReviewState();updateContinueLabel();}
+ window.cesarinTrack(active==="ruleta"?"wheel_view":"home_view");by("inicio").hidden=active==="ruleta";by("ruleta").hidden=active!=="ruleta";by("bottomNav").hidden=active==="inicio";
  document.querySelectorAll("[data-tab]").forEach(tab=>{const selected=tab.dataset.tab===active;tab.classList.toggle("active",selected);if(selected)tab.setAttribute("aria-current","page");else tab.removeAttribute("aria-current");});
- if(active==="club"){requestAnimationFrame(()=>by("club").scrollIntoView({block:"nearest",behavior:"auto"}));}else{window.scrollTo({top:0,behavior:"instant"});}
+ window.scrollTo({top:0,behavior:"instant"});
 }
-window.addEventListener("hashchange",renderScreen);renderScreen();
+window.addEventListener("hashchange",renderScreen);renderScreen();onReturn();
 init();
 </script></body></html>
 
