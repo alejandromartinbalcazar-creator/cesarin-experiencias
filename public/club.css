@@ -105,3 +105,26 @@ a.button{text-decoration:none}
 #dashboard .club-utilities #editProfile{font-size:12px;color:#8b7359}
 @media(max-width:350px){#dashboard{padding-inline:13px}#dashboard .premium-reward{gap:7px}#dashboard .premium-reward .reward-photo{width:60px;height:53px}#dashboard .reward-copy h3{font-size:14px}#dashboard .reward-button.available{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){#dashboard .goal-progress .progress>div{transition:none}}
+
+
+/* HU3: Club reward celebration, independent from the wheel. */
+.reward-dialog{position:fixed;margin:auto;width:min( calc(100% - 36px),386px);max-height:calc(100dvh - 40px);overflow:auto;border:1px solid #e6c89a;border-radius:24px;background:#fff9ed;color:#2e1407;padding:26px 22px 22px;text-align:center;box-shadow:0 18px 65px #25130545;isolation:isolate}
+.reward-dialog[open]{animation:clubRewardIn .36s cubic-bezier(.2,.75,.25,1) both}
+.reward-dialog::backdrop{background:#241206a6}
+.reward-dialog h2{font:800 28px/1.08 Georgia,serif;letter-spacing:-.5px;position:relative;margin:9px 0 16px}
+.reward-close{position:absolute;right:10px;top:10px;background:transparent;border:0;color:#765335;cursor:pointer;width:44px;height:44px;font-size:28px;z-index:2}
+.reward-celebration-mark{display:grid;place-items:center;margin:auto;width:42px;height:42px;border-radius:50%;background:#ffebbd;color:#9e5e12;font-size:26px}
+.celebration-products{display:grid;gap:10px;position:relative}
+.celebration-product{display:grid;justify-items:center;gap:8px}
+.celebration-product .reward-photo{width:min(100%,180px);height:auto;aspect-ratio:1.2;border-radius:15px}
+.celebration-product strong{font:800 23px/1.15 Georgia,serif}
+.celebration-products.multiple{grid-template-columns:repeat(2,minmax(0,1fr))}
+.celebration-products.multiple .celebration-product strong{font-size:16px}
+.celebration-products.multiple .reward-photo{width:100%;max-width:140px}
+.reward-dialog p{font-size:14px;color:#6c4a32;margin:13px 0 19px;position:relative}
+.reward-dialog .primary{position:relative;background:#ffb94a;color:#2e1407}
+.reward-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.reward-confetti i{position:absolute;left:var(--x);top:-15px;width:var(--w);height:calc(var(--w)*1.6);border-radius:2px;background:var(--c);opacity:0;animation:clubConfetti 1.85s var(--delay) ease-out both}
+@keyframes clubRewardIn{from{opacity:0;transform:translateY(13px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes clubConfetti{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:.8}85%{opacity:.8}100%{opacity:0;transform:translate(var(--drift),390px) rotate(240deg)}}
+@media(prefers-reduced-motion:reduce){.reward-dialog[open]{animation:none}.reward-confetti{display:none}}

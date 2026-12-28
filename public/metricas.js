@@ -1,7 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import {getFirestore,collection,query,where,limit,getDocsFromServer,getCountFromServer,Timestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const ADMIN="alejandromartinbalcazar@gmail.com",DAY=86400000,OFFSET=18000000,MAX=25001;
+import {getFirestore,collection,query,where,orderBy,documentId,startAfter,limit,getDocsFromServer,getCountFromServer,Timestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const ADMIN="alejandromartinbalcazar@gmail.com",DAY=86400000,OFFSET=18000000,PAGE_SIZE=1000;
 const $=id=>document.getElementById(id),nf=new Intl.NumberFormat("es-PE"),df=new Intl.DateTimeFormat("es-PE",{day:"2-digit",month:"short",timeZone:"UTC"}),dateKey=t=>Math.floor((t-OFFSET)/DAY)*DAY;
 let auth,db,days=7,generation=0,authorized=false;
 const val=(id,n)=>$(id).textContent=typeof n==="number"?nf.format(n):n;
@@ -62,7 +62,17 @@ async function load(){
  if(!authorized)return;const request=++generation,end=dateKey(Date.now()),start=end-(days-1)*DAY;
  $("dateLabel").textContent=df.format(start)+" – "+df.format(end)+" · Hora de Perú";$("data").hidden=true;status("Cargando datos…");$("refresh").disabled=true;
  const from=Timestamp.fromMillis(start+OFFSET),to=Timestamp.fromMillis(end+DAY+OFFSET);
- const read=async(name)=>{const snap=await getDocsFromServer(query(collection(db,name),where("createdAt",">=",from),where("createdAt","<",to),limit(MAX)));if(snap.size>=MAX)throw Error("Demasiados registros. Selecciona un período más corto.");return snap.docs};
+ const read=async(name)=>{
+  const records=[];let cursor=null;
+  const filters=[where("createdAt",">=",from),where("createdAt","<",to),orderBy("createdAt"),orderBy(documentId())];
+  while(request===generation&&authorized){
+   const snap=await getDocsFromServer(query(collection(db,name),...filters,...(cursor?[startAfter(cursor)]:[]),limit(PAGE_SIZE)));
+   records.push(...snap.docs);
+   if(snap.size<PAGE_SIZE)return records;
+   cursor=snap.docs[snap.docs.length-1];
+  }
+  return records;
+ };
  try{const [events,members,visits,claims,total]=await Promise.all([read("experienceEvents"),read("clubMembers"),read("clubVisits"),read("clubClaims"),getCountFromServer(collection(db,"clubMembers"))]);if(request!==generation||!authorized)return;render(events,members,visits,claims,total.data().count,start,end);$("data").hidden=false;status(events.length?"":"Todavía no hay actividad web registrada en este período. Verifica que el acceso anónimo esté habilitado; los datos del Club sí pueden aparecer.");
  }catch(e){if(request!==generation)return;status(e.code==="permission-denied"?"No hay permiso para consultar las métricas. Revisa que las reglas de Firestore estén publicadas.":e.message||"No se pudo cargar el panel.",true)}
  finally{if(request===generation)$("refresh").disabled=false}
@@ -76,3 +86,4 @@ try{const res=await fetch("/__/firebase/init.json",{cache:"no-store"});if(!res.o
   if(user.emailVerified&&user.email===ADMIN){try{const token=await user.getIdTokenResult();if(g!==generation)return;if(token.signInProvider==="google.com"){authorized=true;$("gate").hidden=true;$("dashboard").hidden=false;load();return}}catch{}}
   if(g===generation)$("gateMessage").textContent="Esta cuenta no tiene acceso al panel. Selecciona la cuenta autorizada.";});
 }catch(e){$("gateMessage").textContent="No pudimos conectar con Firebase. Recarga la página."}
+

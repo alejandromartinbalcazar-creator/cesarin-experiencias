@@ -1,7 +1,7 @@
 // Load telemetry separately so a failure cannot block the Club.
 function queueMetric(event,prize=-1){try{const day=Math.floor((Date.now()-18000000)/86400000)*86400000;localStorage.setItem("cesarin-metric-outbox:"+day+":"+event,String(prize));}catch{}}
 const track=(event,prize=-1)=>{queueMetric(event,prize);void import("./analytics.js").then(m=>m.track(event,prize)).catch(()=>{});};
-import {createOnboarding,hasSeenOnboarding,rememberOnboarding,hasSeenBrowserOnboarding,rememberBrowserOnboarding} from "./onboarding.js?v=3";
+import {createOnboarding,hasSeenOnboarding,rememberOnboarding,hasSeenBrowserOnboarding,rememberBrowserOnboarding} from "./onboarding.js?v=4";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,updateDoc,runTransaction,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -28,11 +28,12 @@ const isStaffMode=staffMode==="visit"||staffMode==="claim";
 if(!isStaffMode){track("club_view");if(isCode(invite))track("invite_view");if(params.get("from")==="ruleta")track("club_from_wheel");}
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
-const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});if(id==="dashboard"||id==="welcome")maybeWelcome();else onboarding.dismiss();};
+const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});if(id==="dashboard"||id==="welcome")maybeWelcome();else onboarding.dismiss();if(id==="dashboard")void maybeCelebrate();else closeCelebration();};
 const onboarding=createOnboarding($("clubOnboarding"),{onFinish:(reason)=>{
   rememberBrowserOnboarding();
   if(current&&profile?.onboardingSeen===false)void completeWelcome(current.uid);
   // The final explicit click may start Google sign-in; skipping never opens a popup.
+  if(currentScreen==="dashboard")void maybeCelebrate();
   if(reason==="start"&&currentScreen==="welcome"&&!current&&auth&&!$("googleLogin").disabled){track("club_google");void login();}
 }});
 async function completeWelcome(uid){
@@ -52,7 +53,7 @@ function maybeWelcome(){
   if(hasSeenOnboarding(current.uid)||hasSeenBrowserOnboarding()){rememberBrowserOnboarding();void completeWelcome(current.uid);return;}
   if(!onboarding.isOpen())onboarding.open();
 }
-$("replayOnboarding").onclick=$("replayWelcomeOnboarding").onclick=()=>onboarding.open();
+$("replayOnboarding").onclick=$("replayWelcomeOnboarding").onclick=()=>{if(!$("rewardCelebration").open)onboarding.open();};
 function message(text,type=""){const el=$("club-status");el.textContent=text;el.hidden=!text;el.className="status"+(type?" "+type:"");}
 function describe(error){const code=error?.code||"";if(code.includes("popup-closed"))return "Cerraste la ventana de Google. Intenta otra vez.";if(code.includes("unauthorized-domain"))return "Este dominio todavía no está autorizado en Firebase Authentication.";if(code.includes("operation-not-allowed"))return "El acceso con Google aún no está habilitado.";if(code.includes("permission-denied"))return "No hay permiso para esta operación. Verifica el acceso autorizado y las reglas del Club.";if(code.includes("unavailable"))return "No pudimos conectar. Intenta nuevamente.";return error?.message||"Ocurrió un error. Intenta otra vez."}
 function stopListeners(){unsubscribe?.();guestUnsubscribe?.();unsubscribe=null;guestUnsubscribe=null}
@@ -77,16 +78,65 @@ async function loadProfile(user,generation){
 const milestones=[1,5,10];
 const oldFive=stat=>stat.count>=5&&stat.planVersion!==2;
 function rewardName(threshold,stat){return threshold===1?"Tamal":threshold===5&&!oldFive(stat)?"Desayuno Maleño":"Combo Cesarín"}
+// A separate immutable marker is reserved transactionally before showing, so another
+// device/tab cannot show the same reward. It does not grant or consume the reward.
+let celebrationBusy=false,celebrationKnown=new Set(),celebrationPending=null;
+const celebration=$("rewardCelebration");
+function closeCelebration(){if(celebration.open)celebration.close();}
+function canCelebrate(){return !isStaffMode&&current&&currentScreen==="dashboard"&&stats&&!onboarding.isOpen()&&!celebration.open&&document.visibilityState==="visible";}
+function showCelebration(items){
+  const products=$("celebrationProducts");products.replaceChildren();products.classList.toggle("multiple",items.length>1);
+  $("celebrationTitle").textContent=items.length>1?"¡Recompensas desbloqueadas!":"¡Recompensa desbloqueada!";
+  $("celebrationDescription").textContent=items.length>1?"Disponibles para canjear en Cesarín.":"Disponible para canjear en Cesarín.";
+  for(const item of items){
+    const row=document.createElement("div"),photo=document.createElement("span"),name=document.createElement("strong");
+    row.className="celebration-product";photo.className="reward-photo "+item.photo;photo.setAttribute("aria-hidden","true");name.textContent=item.name;row.append(photo,name);products.append(row);
+  }
+  const confetti=celebration.querySelector(".reward-confetti");confetti.replaceChildren();
+  for(let i=0;i<24;i++){const part=document.createElement("i");for(const [key,value] of Object.entries({x:((i*37)%100)+"%",w:(4+i%5)+"px",c:["#d99b36","#f0c669","#668c55","#e8ad58"][i%4],delay:(i%6)*.045+"s",drift:((i%2?1:-1)*(14+i%20))+"px"}))part.style.setProperty("--"+key,value);confetti.append(part);}
+  celebration.showModal();$("celebrationDone").focus({preventScroll:true});
+}
+async function maybeCelebrate(){
+  if(!canCelebrate()||celebrationBusy)return;
+  const uid=current.uid,generation=authGeneration;
+  if(celebrationPending?.uid===uid){
+    const items=celebrationPending.items.filter(i=>stats.count>=i.threshold&&!stats["redeemed"+i.threshold]);celebrationPending=null;
+    if(items.length){showCelebration(items);return;}
+  }
+  const candidates=milestones.filter(t=>stats.count>=t&&!stats["redeemed"+t]&&!celebrationKnown.has(t));
+  if(!candidates.length)return;
+  celebrationBusy=true;
+  try{
+    const result=await runTransaction(db,async tx=>{
+      const live=await tx.get(ref("clubStats",uid));if(!live.exists())return {items:[],seen:[]};
+      const stat=live.data(),eligible=candidates.filter(t=>stat.count>=t&&!stat["redeemed"+t]);
+      const markers=eligible.map(t=>doc(db,"clubCelebrations",uid,"milestones",String(t)));
+      const prior=await Promise.all(markers.map(marker=>tx.get(marker)));const items=[];
+      if(!canCelebrate()||current.uid!==uid||authGeneration!==generation)return {items:[],seen:[]};
+      eligible.forEach((t,i)=>{if(!prior[i].exists()){
+        tx.set(markers[i],{reward:t,createdAt:serverTimestamp()});
+        items.push({threshold:t,name:rewardName(t,stat),photo:t===1?"tamal":t===5&&!oldFive(stat)?"breakfast":"combo"});
+      }});
+      return {items,seen:eligible};
+    });
+    if(generation!==authGeneration||current?.uid!==uid){queueMicrotask(()=>void maybeCelebrate());return;}
+    for(const t of result.seen)celebrationKnown.add(t);
+    if(result.items.length){celebrationPending={uid,items:result.items};}
+  }catch(e){console.warn("Club celebration temporarily unavailable",e.code||e.message);}
+  finally{celebrationBusy=false;}
+  if(generation===authGeneration&&celebrationPending?.uid===uid&&canCelebrate())void maybeCelebrate();
+}
+$("celebrationDone").onclick=$("celebrationClose").onclick=closeCelebration;
+celebration.addEventListener("close",()=>{if(canCelebrate())void maybeCelebrate();});
+window.addEventListener("online",()=>void maybeCelebrate());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void maybeCelebrate();});
 function listenDashboard(uid){
   stopListeners();$("welcomeName").textContent="¡Hola, "+(profile.name.trim().split(/\s+/)[0]||"amigo")+"!";
   $("goalTitle").textContent="¡Invita a tus amigos!";$("nextGoal").textContent="Cargando tu progreso…";$("goalProgress").hidden=true;$("progressBar").style.width="0%";
   for(const t of milestones){$("claim"+t).hidden=true;$("claim"+t).disabled=true;$("locked"+t).hidden=true;$("state"+t).hidden=false;$("state"+t).textContent="Cargando…";$("state"+t).className="reward-state";$("rewardRow"+t).classList.remove("is-next","is-available");}
-  $("legacyRewardNote").hidden=true;$("rewardCelebration").hidden=true;
+  $("legacyRewardNote").hidden=true;
   unsubscribe=onSnapshot(ref("clubStats",uid),snapshot=>{if(!snapshot.exists()){message("No pudimos cargar tu progreso.","error");return;}const next=snapshot.data();
-    const reached=[...milestones].reverse().find(t=>next.count>=t&&!next["redeemed"+t]&&stats&&stats.count<t);
-    if(reached){$("rewardCelebration").textContent=rewardName(reached,next)+" disponible para canjear.";$("rewardCelebration").hidden=false;}
-    else if(stats&&milestones.some(t=>!stats["redeemed"+t]&&next["redeemed"+t]))$("rewardCelebration").hidden=true;
-    stats=next;renderStats();},e=>message(describe(e),"error"));
+    stats=next;renderStats();if(!snapshot.metadata.fromCache)void maybeCelebrate();},e=>message(describe(e),"error"));
   $("guestCard").hidden=!membership.invitedBy;
   if(membership.invitedBy){
     $("guestStatus").textContent="Esperando validación de tu primera compra.";$("guestQR").hidden=false;
@@ -246,7 +296,7 @@ try{
   const response=await fetch("/__/firebase/init.json",{cache:"no-store"});if(!response.ok)throw Error("No se pudo cargar la configuración de Firebase.");
   const config=await response.json(),app=initializeApp(config);auth=getAuth(app);db=getFirestore(app);
   onAuthStateChanged(auth,async user=>{
-    const generation=++authGeneration;onboarding.dismiss();stopListeners();current=user;profile=null;membership=null;stats=null;message("");$("exitBtn").hidden=!user;$("metricsLink").hidden=!(user?.emailVerified&&user.email==="alejandromartinbalcazar@gmail.com");
+    const generation=++authGeneration;onboarding.dismiss();closeCelebration();celebrationKnown=new Set();celebrationPending=null;stopListeners();current=user;profile=null;membership=null;stats=null;message("");$("exitBtn").hidden=!user;$("metricsLink").hidden=!(user?.emailVerified&&user.email==="alejandromartinbalcazar@gmail.com");
     try{
       if(isStaffMode){$("staffLoginText").textContent=staffMode==="visit"?"Ingresa con una cuenta autorizada para validar automáticamente la compra tras escanear el QR.":"Ingresa con una cuenta autorizada para confirmar el canje.";display("staffScreen");$("staffContent").hidden=true;$("staffLoginPanel").hidden=!!user;if(user)await loadStaff(user,generation);return;}
       if(!user){guestCopy(invite);display(isCode(invite)?"guest":"welcome");return;}
@@ -254,3 +304,4 @@ try{
     }catch(e){if(generation===authGeneration){display(isStaffMode?"staffScreen":"welcome");message(describe(e),"error")}}
   });
 }catch(e){display("welcome");$("googleLogin").disabled=true;message(describe(e),"error");}
+

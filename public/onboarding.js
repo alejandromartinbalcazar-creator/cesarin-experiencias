@@ -1,4 +1,4 @@
-const TITLES=["Comparte tu invitación por WhatsApp","Tu amigo viene a Cesarín y realiza una compra","Cuando validemos la compra de tu primer amigo, ganas un tamal"];
+const TITLES=["Comparte tu invitación por WhatsApp","Tu amigo viene a Cesarín y realiza una compra","Cuando tu primer amigo compre en Cesarín, ganas un tamal gratis"];
 const key=uid=>"cesarin-club-onboarding-v1:"+uid;
 export function hasSeenOnboarding(uid){try{return localStorage.getItem(key(uid))==="1";}catch{return false;}}
 export function rememberOnboarding(uid){try{localStorage.setItem(key(uid),"1");}catch{}}
@@ -29,3 +29,4 @@ export function createOnboarding(dialog,{onFinish=()=>{}}={}){
   dialog.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();go(event.key==="ArrowLeft"?-1:1);}});
   return {open,dismiss,isOpen:()=>dialog.open};
 }
+

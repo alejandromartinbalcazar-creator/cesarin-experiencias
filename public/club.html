@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2e1407">
-<title>Club Cesarín</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="club.css?v=5"><link rel="stylesheet" href="onboarding.css?v=2">
+<title>Club Cesarín</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="club.css?v=6"><link rel="stylesheet" href="onboarding.css?v=3">
 </head>
 <body>
 <main class="club-app">
@@ -45,7 +45,6 @@
   </section>
   <section class="reward-section" aria-labelledby="rewardsTitle">
     <h2 id="rewardsTitle">Recompensas</h2>
-    <div id="rewardCelebration" class="celebration" role="status" hidden></div>
     <div id="rewardRow1" class="premium-reward">
       <span class="reward-photo tamal" aria-hidden="true"></span>
       <div class="reward-copy"><h3 >Tamal</h3><span id="state1" class="reward-state" hidden></span></div>
@@ -131,6 +130,15 @@
 </section>
 <nav class="club-nav" aria-label="Navegación principal"><a href="/#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg>Inicio</a><a href="/#ruleta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C7 8 5 7 5 4.5c0-3 5-3 7 3.5 2-6.5 7-6.5 7-3.5C19 7 17 8 12 8z"/></svg>Ruleta</a><a class="active" href="/club.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg>Mi Club</a></nav>
 </main>
+<dialog id="rewardCelebration" class="reward-dialog" aria-labelledby="celebrationTitle" aria-describedby="celebrationDescription">
+  <div class="reward-confetti" aria-hidden="true"></div>
+  <button id="celebrationClose" class="reward-close" type="button" aria-label="Cerrar celebración">×</button>
+  <span class="reward-celebration-mark" aria-hidden="true">✦</span>
+  <h2 id="celebrationTitle">¡Recompensa desbloqueada!</h2>
+  <div id="celebrationProducts" class="celebration-products"></div>
+  <p id="celebrationDescription">Disponible para canjear en Cesarín.</p>
+  <button id="celebrationDone" class="button primary" type="button">¡Genial!</button>
+</dialog>
 <dialog id="clubOnboarding" class="onboarding-dialog" aria-labelledby="onboardingTitle">
   <div class="onboarding-header"><div class="onboarding-brand">Club Cesarín<small>Tamales y chicharrones</small></div></div>
   <div class="onboarding-body">
@@ -150,5 +158,6 @@
     <div class="ob-controls"><button id="onboardingSkip" type="button" class="text-button">Omitir</button></div>
   </div>
 </dialog>
-<script src="qrcode.min.js"></script><script type="module" src="club.js?v=9"></script>
+<script src="qrcode.min.js"></script><script type="module" src="club.js?v=10"></script>
 </body></html>
+

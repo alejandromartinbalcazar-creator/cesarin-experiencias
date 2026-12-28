@@ -11,6 +11,7 @@ service cloud.firestore {
     // clubOrders/{orderId}: legacy purchase records, read-only.
     // clubClaims/{uid_reward}: uid, reward (1, 5 or 10), staffUid, createdAt. One per milestone.
     // experienceEvents/{anonymousUid_day_event}: event enum, day epoch ms (Peru calendar), prize int, createdAt timestamp. Immutable.
+    // clubCelebrations/{uid}/milestones/{reward}: reward (1, 5, 10), createdAt. Immutable, presentation only.
     // clubStaff/{verifiedGoogleEmail}: active (bool). IAM/console provisioning only.
 
     function signedIn() { return request.auth != null; }
@@ -183,6 +184,18 @@ service cloud.firestore {
         d.createdAt is timestamp && d.createdAt == request.time &&
         eventId == request.auth.uid + '_' + string(d.day) + '_' + d.event;
     }
+    // An account can reserve each available celebration exactly once. This never changes rewards or claims.
+    match /clubCelebrations/{uid}/milestones/{rewardId} {
+      function validCelebration(d) {
+        let stat = get(/databases/$(database)/documents/clubStats/$(uid)).data;
+        return only(d,['reward','createdAt']) &&
+          d.reward is int && d.reward in [1,5,10] && rewardId == string(d.reward) &&
+          d.createdAt is timestamp && d.createdAt == request.time &&
+          stat.count >= d.reward && !stat.get('redeemed' + rewardId,false);
+      }
+      allow get: if googleVerified() && owner(uid);
+      allow create: if googleVerified() && owner(uid) && validCelebration(request.resource.data);
+    }
     match /experienceEvents/{eventId} {
       allow create: if signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous' && validExperienceEvent(request.resource.data,eventId);
       allow read: if analyticsAdmin();
@@ -190,3 +203,4 @@ service cloud.firestore {
     match /{document=**} { allow read, write: if false; }
   }
 }
+
