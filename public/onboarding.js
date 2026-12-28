@@ -8,29 +8,24 @@ export function hasSeenBrowserOnboarding(){if(browserSeen)return true;try{if(loc
 export function rememberBrowserOnboarding(){browserSeen=true;try{localStorage.setItem(browserKey,"1");}catch{}try{sessionStorage.setItem(browserKey,"1");}catch{}}
 export function createOnboarding(dialog,{onFinish=()=>{}}={}){
   const q=s=>dialog.querySelector(s),scenes=[...dialog.querySelectorAll("[data-onboarding-scene]")],dots=[...dialog.querySelectorAll(".ob-progress span")];
-  const title=q("#onboardingTitle"),count=q("#onboardingCount"),next=q("#onboardingNext"),skip=q("#onboardingSkip"),pause=q("#onboardingPause");
-  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  let step=0,timer=null,playing=false,notified=false;
-  const clear=()=>{clearTimeout(timer);timer=null;};
+  const title=q("#onboardingTitle"),count=q("#onboardingCount"),next=q("#onboardingNext"),skip=q("#onboardingSkip"),prev=q("#onboardingPrev"),forward=q("#onboardingForward");
+  let step=0,finished=false;
   function render(){
     scenes.forEach((scene,i)=>{scene.hidden=i!==step;scene.classList.toggle("active",i===step);});
-    dots.forEach((dot,i)=>dot.classList.toggle("active",i<=step));
-    title.textContent=TITLES[step];count.textContent=(step+1)+" de 3";
-    next.textContent=step===2?"¡Empecemos!":"Siguiente";
-    skip.textContent="Omitir";skip.hidden=step===2;
-    pause.textContent=playing?"Pausar":"Reproducir";pause.hidden=step===2;
-    dialog.classList.toggle("paused",!playing&&step!==2);
+    dots.forEach((dot,i)=>dot.classList.toggle("active",i===step));
+    title.textContent=TITLES[step];count.textContent=(step+1)+" de "+TITLES.length;
+    prev.disabled=step===0;forward.disabled=step===TITLES.length-1;
+    next.textContent=step===TITLES.length-1?"¡Empecemos!":"Siguiente";
   }
-  function notifySeen(){if(!notified){notified=true;onFinish();}}
-  function schedule(){clear();if(!dialog.open||document.visibilityState==="hidden")return;if(step===2){if(!notified)timer=setTimeout(notifySeen,4100);return;}if(playing)timer=setTimeout(()=>{step++;if(step===2)playing=false;render();schedule();},4100); }
-  function open(){if(dialog.open)return;step=0;notified=false;playing=!reduced.matches;render();dialog.showModal();schedule();title.setAttribute("tabindex","-1");title.focus({preventScroll:true});}
-  function dismiss(){clear();playing=false;if(dialog.open)dialog.close();}
-  function finish(){notifySeen();dismiss();}
-  next.addEventListener("click",()=>{if(step===2){finish();return;}step++;playing=false;render();schedule();});
-  skip.addEventListener("click",finish);
-  pause.addEventListener("click",()=>{if(step===2)return;playing=!playing;render();schedule();});
-  dialog.addEventListener("cancel",event=>{event.preventDefault();finish();});
-  dialog.addEventListener("close",clear);
-  document.addEventListener("visibilitychange",schedule);
+  function go(delta){if(!dialog.open)return;const target=step+delta;if(target<0||target>=TITLES.length)return;step=target;render();}
+  function open(){if(dialog.open)return;step=0;finished=false;render();dialog.showModal();title.setAttribute("tabindex","-1");title.focus({preventScroll:true});}
+  function dismiss(){if(dialog.open)dialog.close();}
+  function finish(reason){if(!dialog.open||finished)return;finished=true;dismiss();onFinish(reason);}
+  next.addEventListener("click",()=>{if(step===TITLES.length-1)finish("start");else go(1);});
+  prev.addEventListener("click",()=>go(-1));
+  forward.addEventListener("click",()=>go(1));
+  skip.addEventListener("click",()=>finish("skip"));
+  dialog.addEventListener("cancel",event=>{event.preventDefault();finish("skip");});
+  dialog.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();go(event.key==="ArrowLeft"?-1:1);}});
   return {open,dismiss,isOpen:()=>dialog.open};
 }

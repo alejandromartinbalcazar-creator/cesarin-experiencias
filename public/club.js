@@ -1,7 +1,7 @@
 // Load telemetry separately so a failure cannot block the Club.
 function queueMetric(event,prize=-1){try{const day=Math.floor((Date.now()-18000000)/86400000)*86400000;localStorage.setItem("cesarin-metric-outbox:"+day+":"+event,String(prize));}catch{}}
 const track=(event,prize=-1)=>{queueMetric(event,prize);void import("./analytics.js").then(m=>m.track(event,prize)).catch(()=>{});};
-import {createOnboarding,hasSeenOnboarding,rememberOnboarding,hasSeenBrowserOnboarding,rememberBrowserOnboarding} from "./onboarding.js?v=2";
+import {createOnboarding,hasSeenOnboarding,rememberOnboarding,hasSeenBrowserOnboarding,rememberBrowserOnboarding} from "./onboarding.js?v=3";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,updateDoc,runTransaction,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -36,7 +36,12 @@ if(!isStaffMode&&!isCode(invite)){
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
 const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});if(id==="dashboard"||id==="welcome")maybeWelcome();else onboarding.dismiss();};
-const onboarding=createOnboarding($("clubOnboarding"),{onFinish:()=>{rememberBrowserOnboarding();if(current&&profile?.onboardingSeen===false)void completeWelcome(current.uid);}});
+const onboarding=createOnboarding($("clubOnboarding"),{onFinish:(reason)=>{
+  rememberBrowserOnboarding();
+  if(current&&profile?.onboardingSeen===false)void completeWelcome(current.uid);
+  // The final explicit click may start Google sign-in; skipping never opens a popup.
+  if(reason==="start"&&currentScreen==="welcome"&&!current&&auth&&!$("googleLogin").disabled){track("club_google");void login();}
+}});
 async function completeWelcome(uid){
   rememberOnboarding(uid);
   try{await updateDoc(ref("clubProfiles",uid),{onboardingSeen:true});if(current?.uid===uid&&profile)profile.onboardingSeen=true;}catch{/* local fallback; retry on a later Club visit */}

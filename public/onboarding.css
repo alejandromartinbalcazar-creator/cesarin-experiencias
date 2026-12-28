@@ -33,17 +33,24 @@
 .ob-spark{position:absolute;color:#c28a2a;font-size:25px;animation:ob-twinkle 1.4s infinite alternate}
 .ob-spark-left{left:13%;top:40px}.ob-spark-right{right:13%;bottom:35px;animation-delay:.6s}
 .ob-count{font:600 12px/1.3 system-ui;color:#856b52;margin:4px 0 11px}
-.ob-progress{display:flex;gap:6px;max-width:100px;margin:0 auto 18px}
+.ob-nav{display:grid;grid-template-columns:44px 1fr 44px;gap:12px;align-items:center;margin:6px 0 17px}
+.ob-position{min-width:0;text-align:center}
+.ob-position .ob-count{margin:0 0 6px}
+.ob-progress{display:flex;gap:6px;max-width:84px;margin:0 auto}
+.ob-arrow{display:grid;place-items:center;width:44px;height:44px;border:1px solid #d9c3a4;border-radius:50%;background:#fffbf3;color:#805024;cursor:pointer;padding:0}
+.ob-arrow svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ob-arrow:disabled{opacity:.38;cursor:default}
+.ob-arrow:focus-visible{outline:2px solid #986331;outline-offset:2px}
 .ob-progress span{height:4px;flex:1;border-radius:3px;background:#eadbc6;transition:background .4s}
 .ob-progress span.active{background:#bc7d2b}
 .onboarding-dialog #onboardingNext{width:100%;min-height:48px;background:#ffb94a;color:#2e1407}
 .ob-controls{display:flex;justify-content:center;min-height:44px;gap:24px}
 .ob-controls .text-button{font-size:13px;color:#846c54;font-weight:550;min-height:44px}
-.onboarding-dialog.paused .ob-wa{animation:none;transform:translate(0,0)}
+
 @keyframes ob-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @keyframes ob-send{0%,16%{transform:translate(-35px,0) scale(.85);opacity:0}30%{opacity:1}60%,100%{transform:translate(35px,0) scale(1);opacity:1}}
 @keyframes ob-pop{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
 @keyframes ob-unfold{from{opacity:0;transform:rotate(-6deg) scale(.89)}to{opacity:1;transform:rotate(0) scale(1)}}
 @keyframes ob-twinkle{from{opacity:.25;transform:scale(.85)}to{opacity:1;transform:scale(1.1)}}
-@media(max-height:640px){.onboarding-header{padding:12px 18px}.onboarding-body{padding:12px 18px 6px}.onboarding-visual{height:180px}.onboarding-dialog h2{min-height:76px;font-size:24px}.ob-progress{margin-bottom:10px}}
+@media(max-height:640px){.onboarding-header{padding:12px 18px}.onboarding-body{padding:12px 18px 6px}.onboarding-visual{height:180px}.onboarding-dialog h2{min-height:76px;font-size:24px}.ob-nav{margin-bottom:10px}}
 @media(prefers-reduced-motion:reduce){.onboarding-dialog *{animation:none!important;transition:none!important}}
