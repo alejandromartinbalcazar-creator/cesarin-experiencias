@@ -2,6 +2,10 @@ const TITLES=["Comparte tu invitación por WhatsApp","Tu amigo viene a Cesarín 
 const key=uid=>"cesarin-club-onboarding-v1:"+uid;
 export function hasSeenOnboarding(uid){try{return localStorage.getItem(key(uid))==="1";}catch{return false;}}
 export function rememberOnboarding(uid){try{localStorage.setItem(key(uid),"1");}catch{}}
+const browserKey="cesarin-club-onboarding-browser-v1";
+let browserSeen=false;
+export function hasSeenBrowserOnboarding(){if(browserSeen)return true;try{if(localStorage.getItem(browserKey)==="1")return true;}catch{}try{return sessionStorage.getItem(browserKey)==="1";}catch{return false;}}
+export function rememberBrowserOnboarding(){browserSeen=true;try{localStorage.setItem(browserKey,"1");}catch{}try{sessionStorage.setItem(browserKey,"1");}catch{}}
 export function createOnboarding(dialog,{onFinish=()=>{}}={}){
   const q=s=>dialog.querySelector(s),scenes=[...dialog.querySelectorAll("[data-onboarding-scene]")],dots=[...dialog.querySelectorAll(".ob-progress span")];
   const title=q("#onboardingTitle"),count=q("#onboardingCount"),next=q("#onboardingNext"),skip=q("#onboardingSkip"),pause=q("#onboardingPause");

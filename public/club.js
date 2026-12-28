@@ -1,7 +1,7 @@
 // Load telemetry separately so a failure cannot block the Club.
 function queueMetric(event,prize=-1){try{const day=Math.floor((Date.now()-18000000)/86400000)*86400000;localStorage.setItem("cesarin-metric-outbox:"+day+":"+event,String(prize));}catch{}}
 const track=(event,prize=-1)=>{queueMetric(event,prize);void import("./analytics.js").then(m=>m.track(event,prize)).catch(()=>{});};
-import {createOnboarding,hasSeenOnboarding,rememberOnboarding} from "./onboarding.js?v=1";
+import {createOnboarding,hasSeenOnboarding,rememberOnboarding,hasSeenBrowserOnboarding,rememberBrowserOnboarding} from "./onboarding.js?v=2";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,updateDoc,runTransaction,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -35,18 +35,26 @@ if(!isStaffMode&&!isCode(invite)){
 }
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
-const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});if(id==="dashboard")maybeWelcome();else onboarding.dismiss();};
-const onboarding=createOnboarding($("clubOnboarding"),{onFinish:()=>{if(current&&profile?.onboardingSeen===false)void completeWelcome(current.uid);}});
+const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});if(id==="dashboard"||id==="welcome")maybeWelcome();else onboarding.dismiss();};
+const onboarding=createOnboarding($("clubOnboarding"),{onFinish:()=>{rememberBrowserOnboarding();if(current&&profile?.onboardingSeen===false)void completeWelcome(current.uid);}});
 async function completeWelcome(uid){
   rememberOnboarding(uid);
   try{await updateDoc(ref("clubProfiles",uid),{onboardingSeen:true});if(current?.uid===uid&&profile)profile.onboardingSeen=true;}catch{/* local fallback; retry on a later Club visit */}
 }
 function maybeWelcome(){
-  if(!current||isStaffMode||profile?.onboardingSeen!==false)return;
-  if(hasSeenOnboarding(current.uid)){void completeWelcome(current.uid);return;}
+  if(isStaffMode)return;
+  // Normal unauthenticated visitors should learn the Club before being asked to sign in.
+  if(currentScreen==="welcome"&&!current){
+    if(!hasSeenBrowserOnboarding()&&!onboarding.isOpen())onboarding.open();
+    return;
+  }
+  // Keep the invitation/QR journey separate. On a real dashboard, honor saved account state.
+  if(currentScreen!=="dashboard"||!current||!profile)return;
+  if(profile.onboardingSeen!==false){rememberBrowserOnboarding();return;}
+  if(hasSeenOnboarding(current.uid)||hasSeenBrowserOnboarding()){rememberBrowserOnboarding();void completeWelcome(current.uid);return;}
   if(!onboarding.isOpen())onboarding.open();
 }
-$("replayOnboarding").onclick=()=>onboarding.open();
+$("replayOnboarding").onclick=$("replayWelcomeOnboarding").onclick=()=>onboarding.open();
 function message(text,type=""){const el=$("club-status");el.textContent=text;el.hidden=!text;el.className="status"+(type?" "+type:"");}
 function describe(error){const code=error?.code||"";if(code.includes("popup-closed"))return "Cerraste la ventana de Google. Intenta otra vez.";if(code.includes("unauthorized-domain"))return "Este dominio todavía no está autorizado en Firebase Authentication.";if(code.includes("operation-not-allowed"))return "El acceso con Google aún no está habilitado.";if(code.includes("permission-denied"))return "No hay permiso para esta operación. Verifica el acceso autorizado y las reglas del Club.";if(code.includes("unavailable"))return "No pudimos conectar. Intenta nuevamente.";return error?.message||"Ocurrió un error. Intenta otra vez."}
 function stopListeners(){unsubscribe?.();guestUnsubscribe?.();unsubscribe=null;guestUnsubscribe=null}
