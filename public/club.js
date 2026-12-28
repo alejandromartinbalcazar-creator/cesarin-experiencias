@@ -1,6 +1,7 @@
 // Load telemetry separately so a failure cannot block the Club.
 function queueMetric(event,prize=-1){try{const day=Math.floor((Date.now()-18000000)/86400000)*86400000;localStorage.setItem("cesarin-metric-outbox:"+day+":"+event,String(prize));}catch{}}
 const track=(event,prize=-1)=>{queueMetric(event,prize);void import("./analytics.js").then(m=>m.track(event,prize)).catch(()=>{});};
+import {createOnboarding,hasSeenOnboarding,rememberOnboarding} from "./onboarding.js?v=1";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,updateDoc,runTransaction,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -34,7 +35,18 @@ if(!isStaffMode&&!isCode(invite)){
 }
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
-const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});};
+const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});if(id==="dashboard")maybeWelcome();else onboarding.dismiss();};
+const onboarding=createOnboarding($("clubOnboarding"),{onFinish:()=>{if(current&&profile?.onboardingSeen===false)void completeWelcome(current.uid);}});
+async function completeWelcome(uid){
+  rememberOnboarding(uid);
+  try{await updateDoc(ref("clubProfiles",uid),{onboardingSeen:true});if(current?.uid===uid&&profile)profile.onboardingSeen=true;}catch{/* local fallback; retry on a later Club visit */}
+}
+function maybeWelcome(){
+  if(!current||isStaffMode||profile?.onboardingSeen!==false)return;
+  if(hasSeenOnboarding(current.uid)){void completeWelcome(current.uid);return;}
+  if(!onboarding.isOpen())onboarding.open();
+}
+$("replayOnboarding").onclick=()=>onboarding.open();
 function message(text,type=""){const el=$("club-status");el.textContent=text;el.hidden=!text;el.className="status"+(type?" "+type:"");}
 function describe(error){const code=error?.code||"";if(code.includes("popup-closed"))return "Cerraste la ventana de Google. Intenta otra vez.";if(code.includes("unauthorized-domain"))return "Este dominio todavía no está autorizado en Firebase Authentication.";if(code.includes("operation-not-allowed"))return "El acceso con Google aún no está habilitado.";if(code.includes("permission-denied"))return "No hay permiso para esta operación. Verifica el acceso autorizado y las reglas del Club.";if(code.includes("unavailable"))return "No pudimos conectar. Intenta nuevamente.";return error?.message||"Ocurrió un error. Intenta otra vez."}
 function stopListeners(){unsubscribe?.();guestUnsubscribe?.();unsubscribe=null;guestUnsubscribe=null}
@@ -122,7 +134,7 @@ async function saveProfile(event){
             if(!inviterCode.exists())throw Error("La invitación no existe. Vuelve al inicio y entra al Club sin el enlace.");
             inviter=inviterCode.data().uid;source=invite;if(inviter===uid)throw Error("No puedes invitarte a ti mismo.");
           }
-          tx.set(profileRef,{name,phone,marketing,inviteCode:code,createdAt:serverTimestamp()});
+          tx.set(profileRef,{name,phone,marketing,inviteCode:code,createdAt:serverTimestamp(),onboardingSeen:false});
           tx.set(memberRef,{uid,inviteCode:code,invitedBy:inviter,invitationCode:source,createdAt:serverTimestamp()});
           tx.set(codeRef,{uid,createdAt:serverTimestamp()});
           tx.set(statsRef,{count:0,lastGuestUid:null,redeemed1:false,redeemed5:false,redeemed10:false,planVersion:2,createdAt:serverTimestamp()});
@@ -225,7 +237,7 @@ try{
   const response=await fetch("/__/firebase/init.json",{cache:"no-store"});if(!response.ok)throw Error("No se pudo cargar la configuración de Firebase.");
   const config=await response.json(),app=initializeApp(config);auth=getAuth(app);db=getFirestore(app);
   onAuthStateChanged(auth,async user=>{
-    const generation=++authGeneration;stopListeners();current=user;profile=null;membership=null;stats=null;message("");$("exitBtn").hidden=!user;$("metricsLink").hidden=!(user?.emailVerified&&user.email==="alejandromartinbalcazar@gmail.com");
+    const generation=++authGeneration;onboarding.dismiss();stopListeners();current=user;profile=null;membership=null;stats=null;message("");$("exitBtn").hidden=!user;$("metricsLink").hidden=!(user?.emailVerified&&user.email==="alejandromartinbalcazar@gmail.com");
     try{
       if(isStaffMode){$("staffLoginText").textContent=staffMode==="visit"?"Ingresa con una cuenta autorizada para validar automáticamente la compra tras escanear el QR.":"Ingresa con una cuenta autorizada para confirmar el canje.";display("staffScreen");$("staffContent").hidden=true;$("staffLoginPanel").hidden=!!user;if(user)await loadStaff(user,generation);return;}
       if(!user){guestCopy(invite);display(isCode(invite)?"guest":"welcome");return;}

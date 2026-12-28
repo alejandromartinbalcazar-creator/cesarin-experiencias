@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Club data model: all documents use exact schemas; PII stays in clubProfiles only.
-    // clubProfiles/{uid}: name (2..60), phone (PE mobile), marketing (bool), inviteCode (8 chars), createdAt.
+    // clubProfiles/{uid}: name (2..60), phone (PE mobile), marketing (bool), inviteCode (8 chars), createdAt, optional onboardingSeen (bool; false at creation, one-way true).
     // clubMembers/{uid}: uid, inviteCode, invitedBy (uid or null), invitationCode (code or null), createdAt. Immutable.
     // clubCodes/{code}: uid, createdAt. Immutable, get-only for authenticated users.
     // clubStats/{uid}: count (int), lastGuestUid (uid or null), redeemed1/5 (bool), optional redeemed10 (bool) and planVersion (2), createdAt.
@@ -30,7 +30,9 @@ service cloud.firestore {
     function validUid(v) { return v is string && v.matches('^[A-Za-z0-9_-]{1,128}$'); }
     function validCode(v) { return v is string && v.matches('^[A-Z2-9]{8}$'); }
     function validProfile(d) {
-      return only(d,['name','phone','marketing','inviteCode','createdAt']) &&
+      return d.keys().hasAll(['name','phone','marketing','inviteCode','createdAt']) &&
+        d.keys().hasOnly(['name','phone','marketing','inviteCode','createdAt','onboardingSeen']) &&
+        (!('onboardingSeen' in d) || d.onboardingSeen is bool) &&
         d.name is string && d.name.size() >= 2 && d.name.size() <= 60 &&
         d.phone is string && d.phone.matches('^9[0-9]{8}$') &&
         d.marketing is bool && validCode(d.inviteCode) && d.createdAt is timestamp;
@@ -75,10 +77,13 @@ service cloud.firestore {
       allow get: if owner(uid);
       allow create: if googleVerified() && owner(uid) && validProfile(request.resource.data) &&
         request.resource.data.createdAt == request.time &&
+        (!("onboardingSeen" in request.resource.data) || request.resource.data.onboardingSeen == false) &&
         getAfter(/databases/$(database)/documents/clubMembers/$(uid)).data.inviteCode == request.resource.data.inviteCode &&
         getAfter(/databases/$(database)/documents/clubCodes/$(request.resource.data.inviteCode)).data.uid == uid;
       allow update: if googleVerified() && owner(uid) && validProfile(request.resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','marketing']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','marketing','onboardingSeen']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['onboardingSeen']) ||
+          (resource.data.get('onboardingSeen',true) == false && request.resource.data.get('onboardingSeen',false) == true));
     }
     match /clubMembers/{uid} {
       allow list: if analyticsAdmin();
