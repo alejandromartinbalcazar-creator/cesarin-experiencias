@@ -10,7 +10,37 @@ function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefi
 function status(text,error=false){$("status").textContent=text;$("status").classList.toggle("error",error);$("status").hidden=!text}
 const labels=["Dulces Cesarín","Sigue intentando","Café para llevar","Dulces Cesarín","25% de descuento","Tamal"];
 function distribution(el,items,total){el.replaceChildren();for(const [label,n] of items){const row=node("div",undefined,"distrow"),track=node("div",undefined,"track"),bar=node("i");bar.style.width=(total?n/total*100:0)+"%";track.append(bar);row.append(node("span",label),node("b",nf.format(n)),track);el.append(row)}}
+function renderFunnel(events){
+ const byDay=new Map();
+ for(const record of events){const d=record.data(),suffix="_"+d.day+"_"+d.event;
+  if(typeof record.id!=="string"||!record.id.endsWith(suffix))continue;
+  const key=record.id.slice(0,-suffix.length)+"_"+d.day;
+  if(!byDay.has(key))byDay.set(key,new Set());byDay.get(key).add(d.event);}
+ const cohort=[...byDay.values()].filter(set=>set.has("journey_start"));
+ const base=cohort.length;val("funnelTotal",base);$("funnelEmpty").hidden=base>0;$("funnelData").hidden=base===0;$("funnelStages").replaceChildren();
+ const has=(set,e)=>set.has(e),count=(test)=>cohort.filter(test).length;
+ val("fReview",count(s=>has(s,"review_click")));val("fReturn",count(s=>has(s,"review_click")&&has(s,"review_return")));
+ val("fManual",count(s=>has(s,"review_click")&&has(s,"review_continue")));
+ val("fSkip",count(s=>has(s,"review_skip")));val("fDrop",count(s=>!has(s,"wheel_view")));
+ const stages=[
+ ["Inicio del recorrido",()=>true],
+ ["Abrieron Maps o eligieron continuar",s=>has(s,"review_click")||has(s,"review_skip")],
+ ["Llegaron a la ruleta",s=>has(s,"wheel_view")],
+ ["Realizaron un giro",s=>has(s,"wheel_play")],
+ ["Vieron el resultado",s=>has(s,"wheel_result")],
+ ["Pulsaron continuar al Club",s=>has(s,"wheel_next")],
+ ["Entraron al Club desde la ruleta",s=>has(s,"club_from_wheel")],
+ ["Iniciaron acceso con Google",s=>has(s,"club_google")],
+ ["Se registraron en el Club",s=>has(s,"club_registration")]
+ ];
+ let remaining=cohort,previous=base;
+ for(const [index,[title,test]] of stages.entries()){remaining=remaining.filter(test);const n=remaining.length,row=node("div",undefined,"funnel-row"),bar=node("div",undefined,"funnel-track"),fill=node("i");
+ fill.style.width=(base?n/base*100:0)+"%";bar.append(fill);row.append(node("span",title),node("b",nf.format(n)+" · "+(base?percent(n,base):"—")),bar);
+ if(index>0)row.append(node("small",previous?"Conversión desde etapa anterior: "+percent(n,previous)+" · "+nf.format(previous-n)+" no avanzaron":"Sin actividad en la etapa anterior"));
+ $("funnelStages").append(row);previous=n;}
+}
 function render(events,members,visits,claims,lifetime,start,end){
+ renderFunnel(events);
  const counts={},prizes=Array(6).fill(0),clubPrizes={1:0,5:0,10:0},rows=new Map;
  for(let d=start;d<=end;d+=DAY)rows.set(d,{day:d,review:0,spin:0,members:0,visits:0,claims:0});
  for(const record of events){const d=record.data(),row=rows.get(d.day);if(!row)continue;counts[d.event]=(counts[d.event]||0)+1;

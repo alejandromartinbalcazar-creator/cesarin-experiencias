@@ -102,6 +102,7 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
 @media(max-width:350px){.review-home{padding-left:12px;padding-right:12px}.review-steps{font-size:11px;gap:6px}.review-steps li{gap:5px}.review-step-number{width:25px;height:25px;font-size:13px}.review-steps .wheel-preview{width:25px;height:25px}.review-steps .wheel-preview::after{inset:7px}.review-steps .wheel-preview::before{left:7px}.review-primary{font-size:14px}}
 @media(max-height:690px){.review-home{padding-top:14px;gap:11px}.review-photo{height:clamp(118px,26svh,175px)}.review-home h1{font-size:clamp(24px,6vw,29px)}.review-rating .rating-star{height:45px;width:45px}.review-caption{font-size:13px;margin-top:-3px}.review-primary{min-height:49px}.review-actions{gap:3px}}
 @media(prefers-reduced-motion:reduce){.rating-star svg{transition:none}}
+.result .result-next{font-size:15px;min-height:44px;margin-top:13px;box-shadow:none;background:#ffb94a;color:#2e1407}
 </style></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
   <defs><filter id="prize-cutout" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -124,7 +125,7 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
     <button type="button" class="rating-star" data-rating="4" aria-label="4 estrellas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.8 4.7 1.1 6.7-5.9-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-.9z"/></svg></button>
     <button type="button" class="rating-star" data-rating="5" aria-label="5 estrellas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.8 4.7 1.1 6.7-5.9-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-.9z"/></svg></button>
   </div>
-  <p class="review-caption" id="reviewCaption" aria-live="polite">Tu opinión nos ayuda a crecer.</p>
+  <p class="review-caption" id="reviewCaption" aria-live="polite">Tu experiencia merece ser compartida.</p>
   <div class="review-actions">
     <a class="review-button review-primary" id="reviewLink" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps"><svg class="maps-pin" viewBox="0 0 24 32" aria-hidden="true"><path fill="#34a853" d="M12 32c-2-5-4.5-8.8-7.4-12.3L10 13l9.1 3C17 22 14.6 25.7 12 32z"/><path fill="#4285f4" d="M12 0a12 12 0 0 1 10.3 18.2L13 15l-3-5z"/><path fill="#ea4335" d="M12 0a12 12 0 0 0-9 4.1L9 11l6-9z"/><path fill="#fbbc04" d="M3 4.1a12 12 0 0 0 1.6 15.6L12 11.5z"/><circle cx="12" cy="11.5" r="4.1" fill="#fff9ee"/></svg><span>Dejar reseña en Google Maps</span></a>
     <a id="reviewContinue" class="review-continue" href="#ruleta">Continuar sin reseña <span aria-hidden="true">→</span></a>
@@ -151,7 +152,8 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
   <div id="confetti" class="confetti-layer" aria-hidden="true"></div>
 </dialog>
 <script src="config.js"></script><script type="module" src="/analytics.js"></script><script>
-window.cesarinPending=[];window.cesarinTrack=(event,prize=-1)=>window.cesarinPending.push([event,prize]);
+function queueMetric(event,prize=-1){try{const day=Math.floor((Date.now()-18000000)/86400000)*86400000;localStorage.setItem("cesarin-metric-outbox:"+day+":"+event,String(prize));}catch{}}
+window.cesarinPending=[];window.cesarinTrack=(event,prize=-1)=>{queueMetric(event,prize);window.cesarinPending.push([event,prize]);};
 const c=window.CESARIN, by=id=>document.getElementById(id), wheel=by("wheel"), spin=by("spin"), result=by("result"), wheelSection=by("wheelSection");
 const items=c.wheel.items,n=items.length,step=360/n,colors=["#ffb94a","#f5dfad","#aeb982","#ffe9c6","#e9a05e","#f5d292"];
 let rotation=0,spinning=false,ready=false,audio=null;
@@ -184,7 +186,7 @@ function celebratePrize(draw){
  by("prizeArt").className="prize-art art-"+i;
  by("prizeSubtitle").textContent=prizeNames[i]||item.label;
  by("prizeDescription").textContent=won?(i===4?"Disfruta tu descuento en una próxima compra.":"¡Disfruta tu premio de Cesarín!"): "¡Te esperamos para una próxima oportunidad!";
- by("prizeOK").textContent=won?"¡Genial!":"¡Hasta pronto!";
+ by("prizeOK").textContent="Continuar al Club";
  if(!dialog.open)dialog.showModal();
  clearTimeout(confettiTimer);confetti.replaceChildren();
  if(won&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -194,7 +196,8 @@ function celebratePrize(draw){
  }
 }
 function closePrize(){if(dialog.open)dialog.close();}
-by("prizeOK").addEventListener("click",closePrize);by("prizeClose").addEventListener("click",closePrize);
+function goToClub(){window.cesarinTrack("wheel_next");if(dialog.open)dialog.close();location.assign("/club.html?from=ruleta");}
+by("prizeOK").addEventListener("click",goToClub);by("prizeClose").addEventListener("click",closePrize);
 dialog.addEventListener("close",()=>{clearTimeout(confettiTimer);confetti.replaceChildren();if(!by("ruleta").hidden&&!result.classList.contains("hidden")){result.setAttribute("tabindex","-1");result.focus({preventScroll:true});result.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}});
 
 // Review rating is visual only; Google Maps receives no preselected score.
@@ -211,14 +214,14 @@ let pendingReview=null;
 try{const state=JSON.parse(sessionStorage.getItem(REVIEW_KEY)||"null");if(state&&typeof state.started==="number"&&Date.now()-state.started<REVIEW_TTL&&Date.now()>=state.started)pendingReview=state;}catch{}
 function saveReviewState(){try{if(pendingReview)sessionStorage.setItem(REVIEW_KEY,JSON.stringify(pendingReview));else sessionStorage.removeItem(REVIEW_KEY);}catch{}}
 function updateContinueLabel(){continueLink.firstChild.textContent=pendingReview?"Continuar a la ruleta ":"Continuar sin reseña ";}
-function openWheel(){pendingReview=null;saveReviewState();updateContinueLabel();if(location.hash!=="#ruleta")location.hash="ruleta";else renderScreen();}
+function openWheel(reason){if(reason)window.cesarinTrack(reason);pendingReview=null;saveReviewState();updateContinueLabel();if(location.hash!=="#ruleta")location.hash="ruleta";else renderScreen();}
 link.addEventListener("click",()=>{window.cesarinTrack("review_click");pendingReview={started:Date.now(),departed:false};saveReviewState();updateContinueLabel();});
-continueLink.addEventListener("click",event=>{event.preventDefault();openWheel();});
+continueLink.addEventListener("click",event=>{event.preventDefault();openWheel(pendingReview?"review_continue":"review_skip");});
 function markDeparture(){if(pendingReview){pendingReview.departed=true;saveReviewState();}}
 function onReturn(){
  if(!pendingReview)return;
  if(Date.now()-pendingReview.started>=REVIEW_TTL){pendingReview=null;saveReviewState();updateContinueLabel();return;}
- if(pendingReview.departed&&document.visibilityState!=="hidden"&&(!location.hash||location.hash==="#inicio"))openWheel();
+ if(pendingReview.departed&&document.visibilityState!=="hidden"&&(!location.hash||location.hash==="#inicio"))openWheel("review_return");
 }
 window.addEventListener("blur",markDeparture);
 window.addEventListener("pagehide",markDeparture);
@@ -226,10 +229,14 @@ window.addEventListener("pageshow",onReturn);
 window.addEventListener("focus",onReturn);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")markDeparture();else onReturn();});
 updateContinueLabel();
+let latestDraw=null;
+function observeWheelResult(){if(latestDraw&&!by("ruleta").hidden&&!result.classList.contains("hidden")&&document.visibilityState!=="hidden")window.cesarinTrack("wheel_result");}
+document.addEventListener("visibilitychange",observeWheelResult);
 const appendText=(target,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;target.append(e);return e};
-function showReward(draw,celebrate=false){const item=items[draw.prize];if(!item)return;result.replaceChildren();result.classList.toggle("celebrate",celebrate);appendText(result,"strong",draw.prize===1?"¡Gracias por jugar!":"¡Ganaste!","prize-heading");result.append(art(draw.prize));appendText(result,"strong",item.label,"prize-name");appendText(result,"p",item.message);
+function showReward(draw,celebrate=false){const item=items[draw.prize];if(!item)return;latestDraw=draw;try{localStorage.setItem("cesarin-wheel-result-v1",JSON.stringify({at:Date.now(),won:Number(draw.prize)!==1}));}catch{}result.replaceChildren();result.classList.toggle("celebrate",celebrate);appendText(result,"strong",draw.prize===1?"¡Gracias por jugar!":"¡Ganaste!","prize-heading");result.append(art(draw.prize));appendText(result,"strong",item.label,"prize-name");appendText(result,"p",item.message);
  if(draw.code){if(draw.redeemed)appendText(result,"p","Premio ya canjeado.");else if(draw.expired)appendText(result,"p","Este premio venció.");else{appendText(result,"div",draw.code,"claim-code");appendText(result,"p","Muestra este código en caja. Un solo uso.");}}
- result.classList.remove("hidden");spin.disabled=true;spin.textContent="¡Ya jugaste hoy!";ready=false;if(celebrate)celebratePrize(draw);
+ const next=appendText(result,"button","Continuar al Club","spin result-next");next.type="button";next.addEventListener("click",goToClub);
+ result.classList.remove("hidden");spin.disabled=true;spin.textContent="¡Ya jugaste hoy!";ready=false;observeWheelResult();if(celebrate)celebratePrize(draw);
 }
 function wallet(discounts){const w=by("wallet");w.replaceChildren();if(!discounts?.length)return;appendText(w,"p","Tus descuentos pendientes","optional");discounts.forEach(d=>{const card=document.createElement("div");card.className="wallet-item";appendText(card,"strong","25% de descuento");appendText(card,"div",d.code,"claim-code");appendText(card,"p","Sin vencimiento · Un único uso","optional");w.append(card)});}
 const API="https://cesarin-experiencias.vividguild9.chatgpt.site";
@@ -248,7 +255,7 @@ spin.onclick=async()=>{if(spinning)return;prepareAudio();if(!ready){await init()
 function renderScreen(){
  const route=location.hash.slice(1);if(route==="club"){location.replace("/club.html");return;}const active=route==="ruleta"?"ruleta":"inicio";
  if(active==="ruleta"&&pendingReview){pendingReview=null;saveReviewState();updateContinueLabel();}
- window.cesarinTrack(active==="ruleta"?"wheel_view":"home_view");by("inicio").hidden=active==="ruleta";by("ruleta").hidden=active!=="ruleta";by("bottomNav").hidden=active==="inicio";
+ window.cesarinTrack(active==="ruleta"?"wheel_view":"home_view");if(active==="inicio")window.cesarinTrack("journey_start");by("inicio").hidden=active==="ruleta";by("ruleta").hidden=active!=="ruleta";by("bottomNav").hidden=active==="inicio";if(active==="ruleta")observeWheelResult();
  document.querySelectorAll("[data-tab]").forEach(tab=>{const selected=tab.dataset.tab===active;tab.classList.toggle("active",selected);if(selected)tab.setAttribute("aria-current","page");else tab.removeAttribute("aria-current");});
  window.scrollTo({top:0,behavior:"instant"});
 }

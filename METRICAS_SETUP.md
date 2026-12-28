@@ -13,3 +13,9 @@
 - La telemetría no es un sistema antifraude: un atacante capaz de crear múltiples cuentas anónimas puede inflar cifras. Revisar cuotas y considerar Firebase App Check y política de retención antes de escalar. No usa funciones de pago, pero consume cuota de Auth y Firestore. No se almacena historial de datos locales de la ruleta.
 - La medición empieza después de desplegar y habilitar Anonymous; puede perder eventos si el navegador bloquea el SDK o la conexión. Los datos históricos de Club ya existentes sí se consultan.
 - Las reglas se validaron con Firebase Emulator, incluyendo permisos, eventos inválidos, duplicados, y regresión del Club.
+
+
+## Recorrido guiado (HU03–HU06)
+- El embudo incluye identidades anónimas por día que registraron `journey_start`; calcula intersecciones acumuladas por etapa. No demuestra el orden cronológico exacto ni la atribución causal. No hay verificación de publicación de reseñas en Maps. Las ramas de clic, regreso, continuar y omitir pueden superponerse.
+- Los eventos nuevos se conservan temporalmente en una cola local para reintentar al cargar otra pantalla o recuperar conexión el mismo día. No contienen datos personales ni códigos de premios. El registro de Club se mide después de completar un alta nueva.
+- El resultado de la ruleta ofrece continuar al Club. Desde allí, el acceso al premio vuelve a la ruleta, que recupera el resultado desde su fuente existente. El indicador local no contiene códigos ni autoriza canjes.

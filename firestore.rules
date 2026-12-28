@@ -172,7 +172,7 @@ service cloud.firestore {
       let localTime = request.time - duration.value(5, 'h');
       let localDay = timestamp.date(localTime.year(), localTime.month(), localTime.day()).toMillis();
       return only(d,['event','day','prize','createdAt']) &&
-        d.event is string && d.event in ['home_view','review_click','wheel_view','wheel_play','club_view','invite_view','invite_share','invite_copy','club_google'] &&
+        d.event is string && d.event in ['home_view','review_click','wheel_view','wheel_play','club_view','invite_view','invite_share','invite_copy','club_google','journey_start','review_skip','review_continue','review_return','wheel_result','wheel_next','club_from_wheel','club_registration'] &&
         d.day is int && d.day == localDay &&
         d.prize is int && ((d.event == 'wheel_play' && d.prize >= 0 && d.prize <= 5) || (d.event != 'wheel_play' && d.prize == -1)) &&
         d.createdAt is timestamp && d.createdAt == request.time &&

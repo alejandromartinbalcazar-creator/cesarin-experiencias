@@ -1,5 +1,6 @@
 // Load telemetry separately so a failure cannot block the Club.
-const track=(event,prize=-1)=>{void import("./analytics.js").then(m=>m.track(event,prize)).catch(()=>{});};
+function queueMetric(event,prize=-1){try{const day=Math.floor((Date.now()-18000000)/86400000)*86400000;localStorage.setItem("cesarin-metric-outbox:"+day+":"+event,String(prize));}catch{}}
+const track=(event,prize=-1)=>{queueMetric(event,prize);void import("./analytics.js").then(m=>m.track(event,prize)).catch(()=>{});};
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,updateDoc,runTransaction,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -23,7 +24,14 @@ const targetReward=Number(params.get("reward"));
 const isUid=v=>/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const isCode=v=>/^[A-Z2-9]{8}$/.test(v);
 const isStaffMode=staffMode==="visit"||staffMode==="claim";
-if(!isStaffMode){track("club_view");if(isCode(invite))track("invite_view");}
+if(!isStaffMode){track("club_view");if(isCode(invite))track("invite_view");if(params.get("from")==="ruleta")track("club_from_wheel");}
+if(!isStaffMode&&!isCode(invite)){
+ let marker=null;try{marker=JSON.parse(localStorage.getItem("cesarin-wheel-result-v1")||"null");}catch{}
+ if(params.get("from")==="ruleta"||marker){
+  $("wheelPrizeAccess").hidden=false;
+  if(marker?.won===false){$("wheelPrizeTitle").textContent="Tu resultado de la ruleta";$("wheelPrizeLink").textContent="Ver resultado →";}
+ }
+}
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
 const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});};
@@ -119,7 +127,7 @@ async function saveProfile(event){
           tx.set(codeRef,{uid,createdAt:serverTimestamp()});
           tx.set(statsRef,{count:0,lastGuestUid:null,redeemed1:false,redeemed5:false,redeemed10:false,planVersion:2,createdAt:serverTimestamp()});
         });
-        registered=true;
+        registered=true;track("club_registration");
       }catch(e){if(e.message==="code-collision")continue;if(e.message==="already-registered"){registered=true;break}throw e;}
     }
     if(!registered)throw Error("No pudimos generar tu código. Intenta nuevamente.");

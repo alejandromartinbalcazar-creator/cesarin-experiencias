@@ -7,6 +7,10 @@
 <body>
 <main class="club-app">
 <header class="club-header"><a class="back" href="/#inicio" aria-label="Volver al inicio">‹</a><div class="brand">Club Cesarín<small>Tamales y chicharrones</small></div><button id="exitBtn" class="header-button" hidden>Cerrar sesión</button></header>
+<div id="wheelPrizeAccess" hidden style="margin:12px 18px 0;padding:12px 14px;background:#fff2d7;border:1px solid #e7cb96;border-radius:13px;display:flex;align-items:center;gap:10px">
+  <span aria-hidden="true" style="width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#ffe0a6;color:#875017"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="4" rx="1"/><path d="M5 13v8h14v-8M12 9v12M12 9C5 9 4 3 7 3c3 0 5 6 5 6s2-6 5-6c3 0 2 6-5 6z"/></svg></span>
+  <div style="flex:1;min-width:0"><strong id="wheelPrizeTitle" style="font-size:14px">Tu premio de la ruleta</strong><p style="font-size:12px">Consúltalo cuando lo necesites.</p></div><a id="wheelPrizeLink" href="/#ruleta" style="font-size:13px;font-weight:750;color:#774619;text-decoration:underline;padding:10px 0">Ver mi premio →</a>
+</div>
 <div id="club-status" class="status" role="status" hidden></div>
 <div id="loading" class="screen"><div class="loading-icon"></div><h1>Un momento…</h1><p>Estamos preparando tu experiencia.</p></div>
 <section id="welcome" class="screen" hidden>
@@ -111,5 +115,5 @@
 </section>
 <nav class="club-nav" aria-label="Navegación principal"><a href="/#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg>Inicio</a><a href="/#ruleta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C7 8 5 7 5 4.5c0-3 5-3 7 3.5 2-6.5 7-6.5 7-3.5C19 7 17 8 12 8z"/></svg>Ruleta</a><a class="active" href="/club.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg>Mi Club</a></nav>
 </main>
-<script src="qrcode.min.js"></script><script type="module" src="club.js?v=4"></script>
+<script src="qrcode.min.js"></script><script type="module" src="club.js?v=5"></script>
 </body></html>
