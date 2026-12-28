@@ -10,7 +10,7 @@ window.CESARIN = {
       {label:"Sigue intentando",emoji:"✨",weight:15,message:"Gracias por jugar. ¡Nos vemos pronto!"},
       {label:"Café para llevar",emoji:"☕",weight:10,message:"¡Un café para llevar!"},
       {label:"Dulces Cesarín",emoji:"🍬",weight:35,message:"¡Unos caramelos de Cesarín!"},
-      {label:"25% próxima compra",emoji:"🏷️",weight:3,message:"25% de descuento en una compra posterior, un uso, sin vencimiento."},
+      {label:"20% próxima compra",emoji:"🏷️",weight:3,message:"20% de descuento en una compra posterior, un uso, sin vencimiento."},
       {label:"Tamal",emoji:"🫔",weight:2,message:"¡Un tamal de Cesarín!"}
     ]
   }

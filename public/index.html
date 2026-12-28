@@ -103,6 +103,22 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
 @media(max-height:690px){.review-home{padding-top:14px;gap:11px}.review-photo{height:clamp(118px,26svh,175px)}.review-home h1{font-size:clamp(24px,6vw,29px)}.review-rating .rating-star{height:45px;width:45px}.review-caption{font-size:13px;margin-top:-3px}.review-primary{min-height:49px}.review-actions{gap:3px}}
 @media(prefers-reduced-motion:reduce){.rating-star svg{transition:none}}
 .result .result-next{font-size:15px;min-height:44px;margin-top:13px;box-shadow:none;background:#ffb94a;color:#2e1407}
+/* Minimal result screen; a live percentage replaces the baked-in old ticket image. */
+#wheelPlay[hidden]{display:none!important}
+.table-note{font:400 12px/1.45 system-ui;color:#80674e;text-align:center;margin:11px 0 0}
+.wheel-screen .result:not(.hidden){background:transparent;border:0;border-radius:0;box-shadow:none;text-align:center;padding:22px 5px 12px;margin:0 auto;max-width:370px;scroll-margin-top:14px}
+.wheel-screen .result.celebrate{box-shadow:none}
+.result .prize-heading{font:700 clamp(30px,8vw,40px)/1.12 Georgia,serif;color:#9a520e;margin:0 0 14px}
+.result .prize-art{width:clamp(96px,32vw,132px);margin:0 auto 3px}
+.result .prize-name{font:700 clamp(23px,6vw,30px)/1.2 Georgia,serif;display:block;margin:0 0 18px}
+.result .claim-code{background:transparent;border:1px solid #c78e3f;border-radius:10px;font-size:clamp(19px,5.4vw,25px);margin:0 0 8px;padding:13px 8px}
+.result .claim-note,.wallet-item .claim-note{font:400 13px/1.45 system-ui;color:#715741;margin:0 0 16px}
+.result .result-next{min-height:50px;font:700 17px/1.2 Georgia,serif;margin:12px 0 0}
+.wallet-details{margin:16px 0 0;text-align:center;color:#715741;font-size:13px}.wallet-details summary{cursor:pointer;padding:8px;min-height:36px}
+.prize-art.art-4{background:none!important;filter:none!important;mask-image:none!important;-webkit-mask-image:none!important;display:grid;place-items:center;aspect-ratio:1}
+.prize-art.art-4::before{content:attr(data-percent);display:grid;place-items:center;width:88%;height:55%;font:900 1.1em/1 system-ui;color:#542704;background:#ffb94a;border:2px dashed #a4550e;border-radius:7px;box-shadow:0 2px 0 #a76324,0 3px 5px #75441b40;transform:rotate(-9deg)}
+.segment .art-4{font-size:5.4cqw}.result .art-4,.prize-dialog .art-4{font-size:clamp(28px,8vw,44px)}
+@media(max-height:720px){.wheel-screen .result:not(.hidden){padding-top:9px}.result .prize-art{width:96px}.result .prize-heading{font-size:30px;margin-bottom:7px}.result .prize-name{margin-bottom:12px}}
 </style></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
   <defs><filter id="prize-cutout" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -133,8 +149,7 @@ html{scroll-behavior:smooth}body{background:#ead8c1}main.app-shell{max-width:480
 </section>
 <section id="ruleta" class="screen wheel-screen" hidden>
   <a class="back-home" href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg> Volver al inicio</a>
-  <section id="wheelSection" class="wheel-section"><div class="step"><span class="number">2</span><h2 id="wheelTitle">La ruleta de Cesarín</h2></div><p class="wheel-subtitle">Gira y descubre tu premio</p><div class="wheel-wrap" aria-label="Ruleta de dulces, café para llevar, tamal, descuento y sigue intentando"><div class="pointer"></div><div id="wheel" class="wheel"></div><div id="hub" class="hub" aria-hidden="true">C</div></div><button class="spin" id="spin" disabled>Cargando ruleta…</button><p class="optional">Dejar una reseña es opcional.</p><div id="result" class="result hidden" role="status" aria-live="polite"></div><p class="demo">1 giro por navegador al día · Máximo 200 giros diarios.</p><div id="wallet"></div><p class="demo">Café, dulces y tamal: canje el mismo día. Cupón 25%: una compra posterior, sin vencimiento.</p></section>
-  <section class="experience-card club-card after-wheel"><div class="card-top"><div class="card-icon club-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></div><div class="card-copy"><h2>Lo bueno se comparte</h2><p>Club Cesarín: invita a tus amigos y gana por sus visitas y compras.</p><a class="club-link" href="/club.html">Conocer el Club →</a></div></div></section>
+  <section id="wheelSection" class="wheel-section"><div id="wheelPlay"><div class="step"><span class="number">2</span><h2 id="wheelTitle">La ruleta de Cesarín</h2></div><div class="wheel-wrap" aria-label="Ruleta de dulces, café para llevar, tamal, descuento y sigue intentando"><div class="pointer"></div><div id="wheel" class="wheel"></div><div id="hub" class="hub" aria-hidden="true">C</div></div><button class="spin" id="spin" disabled>Cargando ruleta…</button><p class="table-note">Promoción válida para un giro por mesa.</p></div><div id="result" class="result hidden" role="status" aria-live="polite"></div><div id="wallet"></div></section>
 </section>
 <nav id="bottomNav" class="bottom-nav" aria-label="Navegación principal" hidden>
   <a href="#inicio" data-tab="inicio" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg><span>Inicio</span></a>
@@ -172,9 +187,11 @@ function spinSound(delta,duration){if(!audio||audio.state!=="running")return;con
 }
 by("wheelTitle").textContent=c.wheel.title;
 wheel.style.background="conic-gradient(from "+(-step/2)+"deg,"+items.map((x,i)=>colors[i%colors.length]+" "+i*step+"deg "+(i+1)*step+"deg").join(",")+")";
-const shortLabels=["Dulces","Sigue intentando","Café","Dulces","25% dscto.","Tamal"];
-const prizeNames=["Dulces Cesarín","Sigue intentando","1 café para llevar","Dulces Cesarín","25% de descuento","1 tamal gratis"];
-function art(index){const el=document.createElement("span");el.className="prize-art art-"+index;el.setAttribute("aria-hidden","true");return el;}
+const shortLabels=["Dulces","Sigue intentando","Café","Dulces","20% dscto.","Tamal"];
+const prizeNames=["Dulces Cesarín","Sigue intentando","1 café para llevar","Dulces Cesarín","20% de descuento","1 tamal gratis"];
+function discountPercent(draw){return draw?.discountPercent===20?20:25;}
+function rewardName(draw){return draw.prize===4?`${discountPercent(draw)}% de descuento`:prizeNames[draw.prize];}
+function art(index,percent=20){const el=document.createElement("span");el.className="prize-art art-"+index;el.setAttribute("aria-hidden","true");if(index===4)el.setAttribute("data-percent",percent+"%");return el;}
 items.forEach((item,i)=>{const s=document.createElement("div");s.className="segment";const angle=i*step*Math.PI/180;s.style.left=(50+32*Math.sin(angle))+"%";s.style.top=(50-32*Math.cos(angle))+"%";const inner=document.createElement("div");inner.className="segment-content";const l=document.createElement("span");l.className="label";l.textContent=shortLabels[i]||item.label;inner.append(art(i),l);s.append(inner);wheel.append(s);});
 function setWheelRotation(degrees){wheel.style.transform="rotate("+degrees+"deg)";wheel.style.setProperty("--upright",(-degrees)+"deg");}
 const dialog=by("prizeDialog"),confetti=by("confetti");
@@ -183,8 +200,8 @@ function celebratePrize(draw){
  if(by("ruleta").hidden)return;
  const i=draw.prize,item=items[i],won=i!==1;
  by("prizeTitle").textContent=won?"¡Ganaste!":"¡Gracias por jugar!";
- by("prizeArt").className="prize-art art-"+i;
- by("prizeSubtitle").textContent=prizeNames[i]||item.label;
+ by("prizeArt").className="prize-art art-"+i;by("prizeArt").setAttribute("data-percent",discountPercent(draw)+"%");
+ by("prizeSubtitle").textContent=rewardName(draw)||item.label;
  by("prizeDescription").textContent=won?(i===4?"Disfruta tu descuento en una próxima compra.":"¡Disfruta tu premio de Cesarín!"): "¡Te esperamos para una próxima oportunidad!";
  by("prizeOK").textContent="Continuar al Club";
  if(!dialog.open)dialog.showModal();
@@ -198,7 +215,7 @@ function celebratePrize(draw){
 function closePrize(){if(dialog.open)dialog.close();}
 function goToClub(){window.cesarinTrack("wheel_next");if(dialog.open)dialog.close();location.assign("/club.html?from=ruleta");}
 by("prizeOK").addEventListener("click",goToClub);by("prizeClose").addEventListener("click",closePrize);
-dialog.addEventListener("close",()=>{clearTimeout(confettiTimer);confetti.replaceChildren();if(!by("ruleta").hidden&&!result.classList.contains("hidden")){result.setAttribute("tabindex","-1");result.focus({preventScroll:true});result.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}});
+dialog.addEventListener("close",()=>{clearTimeout(confettiTimer);confetti.replaceChildren();if(!by("ruleta").hidden&&!result.classList.contains("hidden")){result.setAttribute("tabindex","-1");result.focus({preventScroll:true});result.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}});
 
 // Review rating is visual only; Google Maps receives no preselected score.
 const reviewStars=[...document.querySelectorAll("[data-rating]")];
@@ -233,12 +250,12 @@ let latestDraw=null;
 function observeWheelResult(){if(latestDraw&&!by("ruleta").hidden&&!result.classList.contains("hidden")&&document.visibilityState!=="hidden")window.cesarinTrack("wheel_result");}
 document.addEventListener("visibilitychange",observeWheelResult);
 const appendText=(target,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;target.append(e);return e};
-function showReward(draw,celebrate=false){const item=items[draw.prize];if(!item)return;latestDraw=draw;try{localStorage.setItem("cesarin-wheel-result-v1",JSON.stringify({at:Date.now(),won:Number(draw.prize)!==1}));}catch{}result.replaceChildren();result.classList.toggle("celebrate",celebrate);appendText(result,"strong",draw.prize===1?"¡Gracias por jugar!":"¡Ganaste!","prize-heading");result.append(art(draw.prize));appendText(result,"strong",item.label,"prize-name");appendText(result,"p",item.message);
- if(draw.code){if(draw.redeemed)appendText(result,"p","Premio ya canjeado.");else if(draw.expired)appendText(result,"p","Este premio venció.");else{appendText(result,"div",draw.code,"claim-code");appendText(result,"p","Muestra este código en caja. Un solo uso.");}}
+function showReward(draw,celebrate=false){const item=items[draw.prize];if(!item)return;latestDraw=draw;try{localStorage.setItem("cesarin-wheel-result-v1",JSON.stringify({at:Date.now(),won:Number(draw.prize)!==1}));}catch{}result.replaceChildren();result.classList.toggle("celebrate",celebrate);appendText(result,"strong",draw.prize===1?"¡Gracias por jugar!":"¡Ganaste!","prize-heading");result.append(art(draw.prize,discountPercent(draw)));appendText(result,"strong",rewardName(draw)||item.label,"prize-name");
+ if(draw.code){if(draw.redeemed)appendText(result,"p","Premio ya canjeado.");else if(draw.expired)appendText(result,"p","Este premio venció.");else{appendText(result,"div",draw.code,"claim-code");appendText(result,"p",draw.prize===4?"Muéstralo en tu próxima compra · Sin vencimiento":"Muéstralo en caja · Válido hoy","claim-note");}}
  const next=appendText(result,"button","Continuar al Club","spin result-next");next.type="button";next.addEventListener("click",goToClub);
- result.classList.remove("hidden");spin.disabled=true;spin.textContent="¡Ya jugaste hoy!";ready=false;observeWheelResult();if(celebrate)celebratePrize(draw);
+ result.classList.remove("hidden");by("wheelPlay").hidden=true;spin.disabled=true;spin.textContent="¡Ya jugaste hoy!";ready=false;observeWheelResult();if(celebrate)celebratePrize(draw);
 }
-function wallet(discounts){const w=by("wallet");w.replaceChildren();if(!discounts?.length)return;appendText(w,"p","Tus descuentos pendientes","optional");discounts.forEach(d=>{const card=document.createElement("div");card.className="wallet-item";appendText(card,"strong","25% de descuento");appendText(card,"div",d.code,"claim-code");appendText(card,"p","Sin vencimiento · Un único uso","optional");w.append(card)});}
+function wallet(discounts,current){const w=by("wallet");w.replaceChildren();const pending=(discounts||[]).filter(d=>d.code&&d.code!==current?.code);if(!pending.length)return;const details=document.createElement("details");details.className="wallet-details";appendText(details,"summary","Mis descuentos pendientes ("+pending.length+")");pending.forEach(d=>{const card=document.createElement("div");card.className="wallet-item";appendText(card,"strong",discountPercent(d)+"% de descuento");appendText(card,"div",d.code,"claim-code");appendText(card,"p","Próxima compra · Sin vencimiento · Un uso","claim-note");details.append(card)});w.append(details);}
 const API="https://cesarin-experiencias.vividguild9.chatgpt.site";
 const DEVICE_KEY="cesarin-firebase-device-v1";
 let deviceToken="";try{deviceToken=localStorage.getItem(DEVICE_KEY)||""}catch{}
@@ -249,8 +266,8 @@ async function api(path,method="GET"){
  if(response.ok&&data.deviceToken){deviceToken=data.deviceToken;try{localStorage.setItem(DEVICE_KEY,deviceToken);}catch{throw Error("Permite el almacenamiento de tu navegador para jugar.");}}
  return {response,data};
 }
-async function init(){if(spinning)return;spin.disabled=true;spin.textContent="Cargando ruleta…";try{const {response:r,data}=await api("/api/status");if(!r.ok)throw Error(data.error);wallet(data.discounts);if(data.draw){const target=(360-data.draw.prize*step)%360;rotation=target;setWheelRotation(target);showReward(data.draw);}else if(!data.available){spin.textContent="Giros agotados por hoy";ready=false;}else{ready=true;spin.disabled=false;spin.textContent="¡Girar la ruleta!";}}catch(e){spin.textContent="Reintentar conexión";spin.disabled=false;ready=false;}}
-spin.onclick=async()=>{if(spinning)return;prepareAudio();if(!ready){await init();return;}spinning=true;spin.disabled=true;spin.textContent="Girando…";result.classList.add("hidden");try{const {response:r,data}=await api("/api/play","POST");if(!r.ok)throw Error(data.error||"Intenta de nuevo");const draw=data.draw;window.cesarinTrack("wheel_play",Number(draw.prize));const target=(360-draw.prize*step)%360;const delta=360*5+((target-rotation%360+360)%360);rotation+=delta;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;spinSound(delta,reduced?.15:4);setWheelRotation(rotation);setTimeout(()=>{showReward(draw,true);spinning=false;},reduced?200:4100);}catch(e){result.replaceChildren();appendText(result,"p",e.message||"No se pudo conectar.");result.classList.remove("hidden");spinning=false;ready=false;spin.disabled=false;spin.textContent="Reintentar";}};
+async function init(){if(spinning)return;spin.disabled=true;spin.textContent="Cargando ruleta…";try{const {response:r,data}=await api("/api/status");if(!r.ok)throw Error(data.error);wallet(data.discounts,data.draw);if(data.draw){const target=(360-data.draw.prize*step)%360;rotation=target;setWheelRotation(target);showReward(data.draw);}else if(!data.available){spin.textContent="Giros agotados por hoy";ready=false;}else{ready=true;spin.disabled=false;spin.textContent="¡Girar la ruleta!";}}catch(e){spin.textContent="Reintentar conexión";spin.disabled=false;ready=false;}}
+spin.onclick=async()=>{if(spinning)return;prepareAudio();if(!ready){await init();return;}spinning=true;spin.disabled=true;spin.textContent="Girando…";result.classList.add("hidden");try{const {response:r,data}=await api("/api/play?offer=20","POST");if(!r.ok)throw Error(data.error||"Intenta de nuevo");const draw=data.draw;window.cesarinTrack("wheel_play",Number(draw.prize));const target=(360-draw.prize*step)%360;const delta=360*5+((target-rotation%360+360)%360);rotation+=delta;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;spinSound(delta,reduced?.15:4);setWheelRotation(rotation);setTimeout(()=>{showReward(draw,true);spinning=false;},reduced?200:4100);}catch(e){result.replaceChildren();appendText(result,"p",e.message||"No se pudo conectar.");result.classList.remove("hidden");by("wheelPlay").hidden=false;spinning=false;ready=false;spin.disabled=false;spin.textContent="Reintentar";}};
 // Home navigation: a review is optional, and both experiences use the existing wheel API.
 function renderScreen(){
  const route=location.hash.slice(1);if(route==="club"){location.replace("/club.html");return;}const active=route==="ruleta"?"ruleta":"inicio";

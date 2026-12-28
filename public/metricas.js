@@ -8,7 +8,7 @@ const val=(id,n)=>$(id).textContent=typeof n==="number"?nf.format(n):n;
 const percent=(a,b)=>b?nf.format(Math.round(a/b*100))+"%":"—";
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 function status(text,error=false){$("status").textContent=text;$("status").classList.toggle("error",error);$("status").hidden=!text}
-const labels=["Dulces Cesarín","Sigue intentando","Café para llevar","Dulces Cesarín","25% de descuento","Tamal"];
+const labels=["Dulces Cesarín","Sigue intentando","Café para llevar","Dulces Cesarín","Cupón de descuento (20% / 25%)","Tamal"];
 function distribution(el,items,total){el.replaceChildren();for(const [label,n] of items){const row=node("div",undefined,"distrow"),track=node("div",undefined,"track"),bar=node("i");bar.style.width=(total?n/total*100:0)+"%";track.append(bar);row.append(node("span",label),node("b",nf.format(n)),track);el.append(row)}}
 function renderFunnel(events){
  const byDay=new Map();
