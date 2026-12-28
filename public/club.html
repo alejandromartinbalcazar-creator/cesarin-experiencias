@@ -2,15 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2e1407">
-<title>Club Cesarín</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="club.css?v=4"><link rel="stylesheet" href="onboarding.css?v=2">
+<title>Club Cesarín</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="club.css?v=5"><link rel="stylesheet" href="onboarding.css?v=2">
 </head>
 <body>
 <main class="club-app">
 <header class="club-header"><a class="back" href="/#inicio" aria-label="Volver al inicio">‹</a><div class="brand">Club Cesarín<small>Tamales y chicharrones</small></div><button id="exitBtn" class="header-button" hidden>Cerrar sesión</button></header>
-<div id="wheelPrizeAccess" hidden style="margin:12px 18px 0;padding:12px 14px;background:#fff2d7;border:1px solid #e7cb96;border-radius:13px;display:flex;align-items:center;gap:10px">
-  <span aria-hidden="true" style="width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#ffe0a6;color:#875017"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="4" rx="1"/><path d="M5 13v8h14v-8M12 9v12M12 9C5 9 4 3 7 3c3 0 5 6 5 6s2-6 5-6c3 0 2 6-5 6z"/></svg></span>
-  <div style="flex:1;min-width:0"><strong id="wheelPrizeTitle" style="font-size:14px">Tu premio de la ruleta</strong><p style="font-size:12px">Consúltalo cuando lo necesites.</p></div><a id="wheelPrizeLink" href="/#ruleta" style="font-size:13px;font-weight:750;color:#774619;text-decoration:underline;padding:10px 0">Ver mi premio →</a>
-</div>
 <div id="club-status" class="status" role="status" hidden></div>
 <div id="loading" class="screen"><div class="loading-icon"></div><h1>Un momento…</h1><p>Estamos preparando tu experiencia.</p></div>
 <section id="welcome" class="screen" hidden>
@@ -34,7 +30,42 @@
   </form>
 </section>
 <section id="dashboard" class="screen" hidden>
-  <div class="intro"><h1 id="welcomeName">¡Hola!</h1><p>Invita amigos a conocer Cesarín y gana recompensas cuando vengan a comprar.</p></div>
+  <section class="club-goal" aria-labelledby="goalTitle">
+    <p id="welcomeName" class="club-greeting">¡Hola!</p>
+    <h1 id="goalTitle">¡Invita a tus amigos!</h1>
+    <p id="nextGoal" class="goal-description">Cargando tu progreso…</p>
+    <div id="goalProgress" class="goal-progress" hidden>
+      <div id="progressTrack" class="progress" role="progressbar" aria-label="Compras validadas hacia la siguiente recompensa" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><div id="progressBar"></div></div>
+      <p id="progressLabel" class="progress-label"></p>
+    </div>
+    <div class="goal-actions">
+      <button id="shareInvite" class="button whatsapp"><span class="wa-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.9 9.9 0 1 0 12 2zm0 1.9a8 8 0 0 1 0 16 8 8 0 0 1-4.1-1.1l-.4-.2-2.8.7.8-2.7-.3-.5A8 8 0 0 1 12 3.9zm-3.4 4c-.2 0-.5.1-.7.4-.3.3-1 1-1 2.3s1 2.6 1.2 2.8c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.9.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.1-1.4-.1-.2-.3-.3-.6-.4l-2-1c-.3-.1-.5-.2-.7.1l-.9 1c-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.5-.6.3-.5c.1-.2.1-.4 0-.6l-.9-2c-.2-.5-.4-.5-.7-.5z"/></svg></span> Invitar por WhatsApp</button>
+      <button id="copyInvite" type="button" class="text-button center">Copiar enlace</button>
+    </div>
+  </section>
+  <section class="reward-section" aria-labelledby="rewardsTitle">
+    <h2 id="rewardsTitle">Recompensas</h2>
+    <div id="rewardCelebration" class="celebration" role="status" hidden></div>
+    <div id="rewardRow1" class="premium-reward">
+      <span class="reward-photo tamal" aria-hidden="true"></span>
+      <div class="reward-copy"><h3 >Tamal</h3><span id="state1" class="reward-state" hidden></span></div>
+      <span id="locked1" class="reward-locked" aria-label="Por desbloquear: 1 amigo con compra validada"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>1 amigo</span></span>
+      <button id="claim1" class="reward-button" type="button" hidden disabled>Canjear</button>
+    </div>
+    <div id="rewardRow5" class="premium-reward">
+      <span id="photo5" class="reward-photo breakfast" aria-hidden="true"></span>
+      <div class="reward-copy"><h3 id="rewardName5">Desayuno Maleño</h3><span id="state5" class="reward-state" hidden></span></div>
+      <span id="locked5" class="reward-locked" aria-label="Por desbloquear: 5 amigos con compra validada"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>5 amigos</span></span>
+      <button id="claim5" class="reward-button" type="button" hidden disabled>Canjear</button>
+    </div>
+    <div id="rewardRow10" class="premium-reward">
+      <span class="reward-photo combo" aria-hidden="true"></span>
+      <div class="reward-copy"><h3 >Combo Cesarín</h3><span id="state10" class="reward-state" hidden></span></div>
+      <span id="locked10" class="reward-locked" aria-label="Por desbloquear: 10 amigos con compra validada"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>10 amigos</span></span>
+      <button id="claim10" class="reward-button" type="button" hidden disabled>Canjear</button>
+    </div>
+    <p id="legacyRewardNote" class="small" hidden>Conservas el Combo Cesarín que ya habías alcanzado con 5 amigos.</p>
+  </section>
   <div id="guestCard" class="panel" hidden>
     <h2>Mi invitación recibida</h2><p id="guestStatus"></p><button id="guestQR" class="button secondary">Mostrar QR de mi visita</button>
     <div class="visit-links" aria-label="Planea tu visita a Cesarín">
@@ -44,28 +75,11 @@
     <a class="visit-link" href="https://wa.me/51997233479" target="_blank" rel="noopener noreferrer"><span class="visit-icon contact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.9 9.9 0 1 0 12 2zm0 1.9a8 8 0 0 1 0 16 8 8 0 0 1-4.1-1.1l-.4-.2-2.8.7.8-2.7-.3-.5A8 8 0 0 1 12 3.9zm-3.4 4c-.2 0-.5.1-.7.4-.3.3-1 1-1 2.3s1 2.6 1.2 2.8c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.9.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.1-1.4-.1-.2-.3-.3-.6-.4l-2-1c-.3-.1-.5-.2-.7.1l-.9 1c-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.5-.6.3-.5c.1-.2.1-.4 0-.6l-.9-2c-.2-.5-.4-.5-.7-.5z"/></svg></span><span class="visit-label">Contactar por WhatsApp a Cesarín<small>Escríbenos si tienes alguna duda</small></span><svg class="visit-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
   </div>
   </div>
-  <div class="progress-hero" aria-live="polite">
-    <div class="count-row"><span class="count-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2ZM16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v2"/></svg></span><div><strong id="validatedCount">…</strong><span id="countCaption"> amigos ya compraron</span></div></div>
-    <p id="nextGoal">Cargando tu progreso…</p>
-    <div id="progressTrack" class="progress" role="progressbar" aria-label="Progreso hacia tu siguiente premio" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="progressBar"></div></div>
-    <p id="progressLabel" class="progress-label">Cargando…</p>
-  </div>
-  <section class="reward-section" aria-labelledby="rewardsTitle">
-    <h2 id="rewardsTitle">Tus recompensas</h2><div id="rewardCelebration" class="celebration" role="status" hidden></div>
-    <div class="premium-reward"><span class="reward-photo tamal" aria-hidden="true"></span><div class="reward-copy"><p>1 amigo</p><h3>Tamal</h3></div><button id="claim1" class="reward-button" disabled>Cargando…</button></div>
-    <div class="premium-reward"><span id="photo5" class="reward-photo breakfast" aria-hidden="true"></span><div class="reward-copy"><p>5 amigos</p><h3 id="rewardName5">Desayuno Maleño</h3></div><button id="claim5" class="reward-button" disabled>Cargando…</button></div>
-    <div class="premium-reward"><span class="reward-photo combo" aria-hidden="true"></span><div class="reward-copy"><p>10 amigos</p><h3>Combo Cesarín</h3></div><button id="claim10" class="reward-button" disabled>Cargando…</button></div>
-    <p id="legacyRewardNote" class="small" hidden>Conservas el Combo Cesarín que ya habías alcanzado con 5 amigos.</p>
-  </section>
-  <section class="share-panel">
-    <h2>¿Cómo ganas?</h2>
-    <div class="share-steps"><div><span aria-hidden="true">↗</span><p>Comparte tu enlace</p></div><div><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6v2a3 3 0 0 1-5 2 3 3 0 0 1-4 0 3 3 0 0 1-4 0 3 3 0 0 1-5-2z"/><path d="M5 15v6h14v-6M10 21v-5h4v5M3 10h18M8 4l-1 6m9-6 1 6"/></svg></span><p>Tu amigo viene y compra</p></div><div><span aria-hidden="true">✓</span><p>El personal valida su visita</p></div></div>
-    <button id="shareInvite" class="button whatsapp"><span class="wa-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.9 9.9 0 1 0 12 2zm0 1.9a8 8 0 0 1 0 16 8 8 0 0 1-4.1-1.1l-.4-.2-2.8.7.8-2.7-.3-.5A8 8 0 0 1 12 3.9zm-3.4 4c-.2 0-.5.1-.7.4-.3.3-1 1-1 2.3s1 2.6 1.2 2.8c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.9.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.1-1.4-.1-.2-.3-.3-.6-.4l-2-1c-.3-.1-.5-.2-.7.1l-.9 1c-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.5-.6.3-.5c.1-.2.1-.4 0-.6l-.9-2c-.2-.5-.4-.5-.7-.5z"/></svg></span> Invitar por WhatsApp</button>
-    <div class="code-box"><strong id="inviteCode">—</strong><button id="copyInvite" class="text-button">Copiar enlace</button></div>
-  </section>
-  <a id="metricsLink" class="button secondary" href="/metricas.html" hidden style="text-decoration:none">Ver panel de métricas</a>
+  <div class="club-utilities">
+    <a id="metricsLink" class="button secondary" href="/metricas.html" hidden style="text-decoration:none">Ver panel de métricas</a>
   <button id="replayOnboarding" class="text-button center" type="button">Cómo funciona el Club</button>
   <button id="editProfile" class="text-button center">Administrar mis datos</button>
+  </div>
 </section>
 <section id="guest" class="screen" hidden>
   <div class="intro"><h1>¡Te invitaron a Cesarín!</h1><p>☕ Al hacer tu primer pedido, recibe un café gratis.</p><p id="guestIntro">Conoce nuestro local y ayuda a quien te invitó a conseguir una recompensa.</p></div>
@@ -136,5 +150,5 @@
     <div class="ob-controls"><button id="onboardingSkip" type="button" class="text-button">Omitir</button></div>
   </div>
 </dialog>
-<script src="qrcode.min.js"></script><script type="module" src="club.js?v=8"></script>
+<script src="qrcode.min.js"></script><script type="module" src="club.js?v=9"></script>
 </body></html>

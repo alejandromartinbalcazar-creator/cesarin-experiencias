@@ -26,13 +26,6 @@ const isUid=v=>/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const isCode=v=>/^[A-Z2-9]{8}$/.test(v);
 const isStaffMode=staffMode==="visit"||staffMode==="claim";
 if(!isStaffMode){track("club_view");if(isCode(invite))track("invite_view");if(params.get("from")==="ruleta")track("club_from_wheel");}
-if(!isStaffMode&&!isCode(invite)){
- let marker=null;try{marker=JSON.parse(localStorage.getItem("cesarin-wheel-result-v1")||"null");}catch{}
- if(params.get("from")==="ruleta"||marker){
-  $("wheelPrizeAccess").hidden=false;
-  if(marker?.won===false){$("wheelPrizeTitle").textContent="Tu resultado de la ruleta";$("wheelPrizeLink").textContent="Ver resultado →";}
- }
-}
 const ref=(collection,id)=>doc(db,collection,id);
 const base=()=>location.origin+"/club.html";
 const display=(id)=>{currentScreen=id;for(const name of screens)$(name).hidden=name!==id;window.scrollTo({top:0,behavior:"instant"});if(id==="dashboard"||id==="welcome")maybeWelcome();else onboarding.dismiss();};
@@ -85,12 +78,13 @@ const milestones=[1,5,10];
 const oldFive=stat=>stat.count>=5&&stat.planVersion!==2;
 function rewardName(threshold,stat){return threshold===1?"Tamal":threshold===5&&!oldFive(stat)?"Desayuno Maleño":"Combo Cesarín"}
 function listenDashboard(uid){
-  stopListeners();$("welcomeName").textContent="¡Hola, "+(profile.name.split(" ")[0]||"amigo")+"!";$("inviteCode").textContent=profile.inviteCode;
-  $("validatedCount").textContent="…";$("progressLabel").textContent="Cargando…";$("progressBar").style.width="0%";
-  for(const t of milestones)$("claim"+t).disabled=true; $("rewardCelebration").hidden=true;
+  stopListeners();$("welcomeName").textContent="¡Hola, "+(profile.name.trim().split(/\s+/)[0]||"amigo")+"!";
+  $("goalTitle").textContent="¡Invita a tus amigos!";$("nextGoal").textContent="Cargando tu progreso…";$("goalProgress").hidden=true;$("progressBar").style.width="0%";
+  for(const t of milestones){$("claim"+t).hidden=true;$("claim"+t).disabled=true;$("locked"+t).hidden=true;$("state"+t).hidden=false;$("state"+t).textContent="Cargando…";$("state"+t).className="reward-state";$("rewardRow"+t).classList.remove("is-next","is-available");}
+  $("legacyRewardNote").hidden=true;$("rewardCelebration").hidden=true;
   unsubscribe=onSnapshot(ref("clubStats",uid),snapshot=>{if(!snapshot.exists()){message("No pudimos cargar tu progreso.","error");return;}const next=snapshot.data();
-    const reached=[...milestones].reverse().find(t=>next.count>=t&&!next["redeemed"+t]&&(!stats||stats.count<t));
-    if(reached){$("rewardCelebration").textContent="🎉 ¡Ganaste! "+rewardName(reached,next)+" disponible para canjear.";$("rewardCelebration").hidden=false;}
+    const reached=[...milestones].reverse().find(t=>next.count>=t&&!next["redeemed"+t]&&stats&&stats.count<t);
+    if(reached){$("rewardCelebration").textContent=rewardName(reached,next)+" disponible para canjear.";$("rewardCelebration").hidden=false;}
     else if(stats&&milestones.some(t=>!stats["redeemed"+t]&&next["redeemed"+t]))$("rewardCelebration").hidden=true;
     stats=next;renderStats();},e=>message(describe(e),"error"));
   $("guestCard").hidden=!membership.invitedBy;
@@ -106,22 +100,24 @@ function listenDashboard(uid){
 }
 function renderStats(){
   const n=stats.count,goal=milestones.find(t=>n<t),legacy=oldFive(stats);
-  $("validatedCount").textContent=String(n);
-  $("countCaption").textContent=n===1?" amigo ya compró":" amigos ya compraron";
-  $("rewardName5").textContent=rewardName(5,stats);
-  $("photo5").className="reward-photo "+(legacy?"combo":"breakfast");
+  $("rewardName5").textContent=rewardName(5,stats);$("photo5").className="reward-photo "+(legacy?"combo":"breakfast");
   $("legacyRewardNote").hidden=!legacy;
   const gap=goal?goal-n:0;
-  $("nextGoal").textContent=goal?(gap===1?"Te falta 1 amigo":"Te faltan "+gap+" amigos")+" para tu "+rewardName(goal,stats)+".":"¡Alcanzaste todas las recompensas!";
-  const max=goal||10,value=Math.min(n,max);
-  $("progressLabel").textContent=value+" de "+max+" amigos";
-  $("progressTrack").setAttribute("aria-valuemax",max);$("progressTrack").setAttribute("aria-valuenow",value);
-  $("progressBar").style.width=(value/max*100)+"%";
+  $("goalTitle").textContent=n===0?"¡Invita a un amigo!":goal?(gap===1?"¡Invita a un amigo más!":"¡Invita a "+gap+" amigos más!"):"¡Completaste todas las metas!";
+  const goalProduct=goal===5?"un desayuno maleño":goal===10?"un Combo Cesarín":"un tamal";
+  $("nextGoal").textContent=n===0?"Si viene y compra, desbloqueas un tamal.":goal?"Cuando "+(gap===1?"compre":"compren")+", desbloqueas "+goalProduct+".":"Tus amigos aún pueden recibir su café de bienvenida.";
+  $("goalProgress").hidden=!goal||n===0;
+  if(goal){$("progressLabel").textContent=n+" de "+goal+" compras validadas";$("progressTrack").setAttribute("aria-valuemax",goal);$("progressTrack").setAttribute("aria-valuenow",n);$("progressBar").style.width=(n/goal*100)+"%";}
+  const anyAvailable=milestones.some(t=>n>=t&&stats["redeemed"+t]!==true);
   for(const t of milestones){
-    const button=$("claim"+t),redeemed=stats["redeemed"+t]===true;
-    button.disabled=redeemed||n<t;
-    button.textContent=redeemed?"✓ Canjeado":n>=t?"Canjear":Math.min(n,t)+" de "+t;
-    button.classList.toggle("redeemed",redeemed);button.classList.toggle("available",!redeemed&&n>=t);
+    const button=$("claim"+t),locked=$("locked"+t),status=$("state"+t),row=$("rewardRow"+t);
+    const redeemed=stats["redeemed"+t]===true,available=n>=t&&!redeemed;
+    button.hidden=!available;button.disabled=!available;button.classList.toggle("available",available);
+    button.setAttribute("aria-label","Canjear "+rewardName(t,stats));
+    locked.hidden=available||redeemed;
+    status.hidden=!available&&!redeemed;status.textContent=redeemed?"✓ Canjeado":available?"Disponible":"";
+    status.className="reward-state"+(available?" available":redeemed?" redeemed":"");
+    row.classList.toggle("is-next",!anyAvailable&&goal===t);row.classList.toggle("is-available",available);
   }
 }
 function inviteUrl(){return base()+"?ref="+encodeURIComponent(profile.inviteCode)+"&amigo="+encodeURIComponent(profile.name.trim().split(/\s+/)[0])}
